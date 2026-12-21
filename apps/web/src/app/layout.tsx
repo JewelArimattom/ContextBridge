@@ -22,9 +22,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <script dangerouslySetInnerHTML={{__html:"document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)"}}/>
     </head>
     <body>{children}
-      <Script strategy="afterInteractive" type="module" src="/assets/system.js"/>
-      <Script strategy="afterInteractive" type="module" src="/assets/motion/motion.js"/>
-      <Script strategy="afterInteractive" type="module" src="/assets/layout/layout.js"/>
+      <Script strategy="afterInteractive" crossOrigin="anonymous" type="module" src="/assets/system.js"/>
+      <Script strategy="afterInteractive" crossOrigin="anonymous" type="module" src="/assets/motion/motion.js"/>
+      <Script strategy="afterInteractive" crossOrigin="anonymous" type="module" src="/assets/layout/layout.js"/>
     </body>
   </html>
 }

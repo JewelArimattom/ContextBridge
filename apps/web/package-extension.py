@@ -8,7 +8,7 @@ source = base.parent / "extension/.output/chrome-mv3"
 manifest = json.loads((source / "manifest.json").read_text(encoding="utf8"))
 assert manifest["name"] == "ContextBridge" and manifest["manifest_version"] == 3
 files = [p for p in source.rglob("*") if p.is_file() and not p.is_symlink()
-         and p.suffix in {".js", ".css", ".html", ".png", ".svg", ".json", ".woff2"}
+         and (p.name == "hankengrotesk-OFL.txt" or p.suffix in {".js", ".css", ".html", ".png", ".svg", ".json", ".woff2"})
          and not any(part.startswith((".", "_")) for part in p.relative_to(source).parts)]
 path = base / "public/contextbridge.zip"
 with ZipFile(path.with_suffix(".tmp"), "w", ZIP_DEFLATED, compresslevel=9) as archive:

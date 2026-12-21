@@ -108,10 +108,10 @@ export function OptionsApp() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="cb-settings min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-5 sm:px-6 sm:py-8 md:flex-row">
         {/* Sidebar */}
-        <aside className="w-full shrink-0 md:w-52">
+        <aside className="w-full shrink-0 md:sticky md:top-8 md:w-52 md:self-start">
           <div className="mb-4 flex items-center gap-2.5">
             <Logo size={30} />
             <div>
@@ -494,8 +494,8 @@ function SectionHeading({
 }) {
   return (
     <div className="border-b pb-3">
-      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{description}</p>
+      <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+      <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{description}</p>
     </div>
   );
 }

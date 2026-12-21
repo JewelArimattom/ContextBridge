@@ -38,6 +38,7 @@ import {
 import { formatRelativeTime, formatTokenCount } from "@contextbridge/utils";
 import { useAppStore } from "@/stores/useAppStore";
 import { sendExtensionMessage } from "@/lib/messaging";
+import { ProviderIcon, Providers } from "@/components/ProviderIcon";
 import { Logo } from "@/components/Logo";
 import { CaptureStatusBadge } from "@/components/StatusBadge";
 import { ContextPreview } from "@/components/ContextPreview";
@@ -159,6 +160,7 @@ export function SidepanelApp() {
   } = useAppStore();
 
   const currentChat = conversations.find(c => c.id === (params.get("conversation") ?? activeTab.conversationId));
+  const sourceChat = sourceId ? conversations.find(c => c.id === sourceId) : conversations[0];
   const memoryProjectId = projects.find(p => p.id === memoryProject)?.id ??
     currentChat?.projectId ?? preferences.defaultProjectId;
   const visibleMemories = memories.filter(m => m.projectId === memoryProjectId &&
@@ -192,7 +194,7 @@ export function SidepanelApp() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-3xl flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="cb-panel mx-auto flex min-h-screen max-w-3xl flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       {/* Header */}
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 bg-white/95 px-3 py-2.5 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
         <div className="flex items-center gap-2">
@@ -258,33 +260,49 @@ export function SidepanelApp() {
 
         {initialized && activeNav === "overview" && (
           <>
-            <section className="cb-card p-3">
-              <div className="mb-1.5 flex items-center justify-between">
-                <h2 className="text-base font-semibold tracking-tight">Active Session</h2>
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  {activeTab.platformDisplayName ?? "No AI tab"}
-                </span>
+            <section className="cb-session p-4">
+              <div className="flex items-center gap-2">
+                <ProviderIcon platform={activeTab.platform} />
+                <h2 className="text-base font-semibold tracking-tight">
+                  {activeTab.platformDisplayName ?? "No AI tab detected"}
+                </h2>
               </div>
-              <p className="truncate text-xs text-zinc-700 dark:text-zinc-300">
-                {activeTab.conversationTitle ||
-                  activeTab.title ||
-                  "Open a supported AI platform to begin."}
-              </p>
-              <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
-                <div className="text-xs">
-                  <span className="text-zinc-500 dark:text-zinc-400">Messages: </span>
-                  <span className="font-semibold tabular-nums">{activeTab.messageCount}</span>
-                </div>
-                <div className="text-xs">
-                  <span className="text-zinc-500 dark:text-zinc-400">Tokens: </span>
-                  <span className="font-semibold tabular-nums">
-                    {formatTokenCount(activeTab.tokenEstimate)}
-                  </span>
-                </div>
-              </div>
+              {activeTab.platform ? (
+                <>
+                  <p className="mt-2 line-clamp-2 break-words text-sm font-medium">
+                    {activeTab.conversationTitle || activeTab.title || "Active session"}
+                  </p>
+                  <p className="mt-1 text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
+                    {activeTab.messageCount.toLocaleString()} {activeTab.messageCount === 1 ? "message" : "messages"}
+                    {" · "}Est. {formatTokenCount(activeTab.tokenEstimate)} tokens
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">Open a supported AI chat to start capturing messages.</p>
+              )}
+              <button className="cb-btn-primary mt-4 w-full" type="button"
+                onClick={() => {
+                  if (!currentChat) {
+                    setActiveNav(conversations.length ? "conversations" : "projects");
+                    return;
+                  }
+                  if (sourceId !== currentChat.id) {
+                    setContextResult(null);
+                    setPreviewError("");
+                    setSourceId(currentChat.id);
+                    if (destPlatform === currentChat.platform) {
+                      setDestPlatform(currentChat.platform === "claude" ? "chatgpt" : "claude");
+                    }
+                  }
+                  setActiveNav("transfer");
+                }}>
+                {currentChat ? <><ArrowLeftRight size={16}/> Switch AI</>
+                  : conversations.length ? <><MessageSquare size={16}/> Browse chats</>
+                  : <><FolderKanban size={16}/> Open projects</>}
+              </button>
             </section>
 
-            <section className="grid grid-cols-2 gap-2">
+            <section className="cb-stats" aria-label="Local library">
               <StatTile label="Projects" value={stats.projects} />
               <StatTile label="Conversations" value={stats.conversations} />
               <StatTile label="Messages" value={stats.messages} />
@@ -294,7 +312,7 @@ export function SidepanelApp() {
             </section>
 
             <section className="cb-card p-3">
-              <h2 className="mb-2 text-xs font-semibold">Platform Status</h2>
+              <h2 className="mb-3 text-base font-semibold tracking-tight">Platform status</h2>
               <ul className="space-y-1.5">
                 {PRIMARY_PLATFORMS.map((id) => {
                   const cap = PLATFORM_CAPABILITIES[id];
@@ -303,7 +321,7 @@ export function SidepanelApp() {
                       key={id}
                       className="flex items-center justify-between text-xs"
                     >
-                      <span>{cap.displayName}</span>
+                      <span className="flex items-center gap-3"><ProviderIcon platform={id}/>{cap.displayName}</span>
                       <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-medium capitalize text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
                         {cap.status}
                       </span>
@@ -312,7 +330,7 @@ export function SidepanelApp() {
                 })}
               </ul>
               <p className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-                Adapters are scheduled for Milestone 2 and are marked accurately until tested.
+                If a chat site changes, check the preview for missing messages.
               </p>
             </section>
 
@@ -651,14 +669,22 @@ export function SidepanelApp() {
             {conversations.length === 0 ? (
               <EmptyState
                 icon={ArrowLeftRight}
-                title="No source conversations available"
-                description="Capture a conversation first to generate an optimized Context Transfer Protocol (CTP) package."
+                title="No saved chats yet"
+                description="Open ChatGPT, Claude, Gemini, or DeepSeek and capture a conversation. Then return here to review it."
+                providers
               />
             ) : (
               <>
                 <fieldset disabled={generating} className="cb-card space-y-2.5 p-3"
                   onChange={() => { setContextResult(null); setPreviewError(""); }}>
-                  <h2 className="text-base font-semibold tracking-tight">{page === "save" ? "Save Context" : "Switch AI"}</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-semibold tracking-tight">{page === "save" ? "Save Context" : "Switch AI"}</h2>
+                    {sourceChat && <span className="flex items-center gap-3 rounded-lg bg-blue-50 px-3 py-2 text-blue-700 dark:bg-blue-950 dark:text-blue-200" aria-hidden="true">
+                      <ProviderIcon platform={sourceChat.platform}/>
+                      <ArrowLeftRight size={16}/>
+                      <ProviderIcon platform={destPlatform}/>
+                    </span>}
+                  </div>
                   <p className="text-xs">
                     {page === "save"
                       ? "Build a preview, then click Save to keep a snapshot on this device."
@@ -720,10 +746,9 @@ export function SidepanelApp() {
                   )}
                   <button
                     type="button"
-                    disabled={generating}
+                    disabled={generating || !sourceChat}
                     onClick={() => {
-                      const targetId = sourceId ?? conversations[0]?.id;
-                      if (targetId) void handleGenerateContext(targetId);
+                      if (sourceChat) void handleGenerateContext(sourceChat.id);
                     }}
                     className="cb-btn-primary w-full"
                   >
@@ -918,11 +943,11 @@ export function SidepanelApp() {
 
 function StatTile({ label, value }: { label: string; value: number }) {
   return (
-    <div className="cb-card p-2.5">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+    <div>
+      <p className="text-xs text-zinc-600 dark:text-zinc-400">
         {label}
       </p>
-      <p className="mt-0.5 text-base font-semibold tabular-nums">{value}</p>
+      <p className="text-xl font-semibold tabular-nums">{value.toLocaleString()}</p>
     </div>
   );
 }
@@ -931,20 +956,23 @@ function EmptyState({
   icon: Icon,
   title,
   description,
+  providers = false,
 }: {
+  providers?: boolean;
   icon: ComponentType<{ className?: string }>;
   title: string;
   description: string;
 }) {
   return (
-    <div className="cb-card flex flex-col items-center px-4 py-8 text-center">
-      <div className="mb-2.5 rounded-full bg-zinc-100 p-2.5 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+    <div className="cb-card flex flex-col items-center px-4 py-10 text-center">
+      <div className="mb-3 rounded-xl bg-indigo-50 p-3 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
         <Icon className="h-5 w-5" />
       </div>
-      <h3 className="text-xs font-semibold">{title}</h3>
-      <p className="mt-1 max-w-[260px] text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+      <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+      <p className="mt-1 max-w-[320px] text-balance text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
         {description}
       </p>
+      {providers && <Providers/>}
     </div>
   );
 }

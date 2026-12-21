@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { Current } from "./current";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export function Navigation({links}:{links:string[][]}) {
   const [current, setCurrent] = useState("");
@@ -7,7 +8,7 @@ export function Navigation({links}:{links:string[][]}) {
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) setCurrent(entry.target.id);
     }, {threshold:0.48});
-    document.querySelectorAll("main > section, footer.closing").forEach(section => observer.observe(section));
+    document.querySelectorAll("main > section").forEach(section => observer.observe(section));
     return () => observer.disconnect();
   }, []);
   return <nav className="nav__links" aria-label="Main">
@@ -44,54 +45,104 @@ function Picker({label,id,onPick}:{label:string,id:number,onPick:(value:number)=
       {apps.map((app,i)=><option key={app} value={i}>{app}</option>)}
     </select></span></label>
 }
-export function Demo(){
+function useExampleState(){
   const [from,setFrom]=useState(0),[to,setTo]=useState(1);
-  return <div className="ly-piece app-frame" aria-label="ContextBridge transfer demo">
-    <div className="windowbar"><i/><i/><i/><span>ContextBridge</span><Icon name="lock"/>Local storage</div>
-    <div className="desk">
-      <div className="railnav">
-        <strong><img loading="lazy" width="25" height="25" src="/mark.svg" alt=""/>ContextBridge</strong>
-        <span><Icon name="folder"/>Projects</span><span><Icon name="chat"/>Chats</span>
-        <span><Icon name="memory"/>Memory</span><span className="chosen"><Icon name="transfer"/>Transfer</span>
-      </div>
-      <div className="workspace">
-        <div className="demo-head"><strong>Switch AI</strong>
-          <div className="platforms">{apps.map((app,id)=><button type="button" key={app} aria-label={"Transfer to "+app} title={app} aria-pressed={to===id} onClick={()=>{if(id===from)setFrom(to);setTo(id)}}><Provider id={id}/></button>)}</div>
+  return {from,to,setFrom,setTo};
+}
+const ExampleContext = createContext<ReturnType<typeof useExampleState> | null>(null);
+export function TransferExample({children}:{children:ReactNode}){
+  const example=useExampleState();
+  return <ExampleContext.Provider value={example}>{children}</ExampleContext.Provider>;
+}
+function useExample(){
+  const example=useContext(ExampleContext);
+  if(!example) throw new Error("TransferExample is required");
+  return example;
+}
+export function Hero({children}:{children:ReactNode}){
+  const {from,to,setFrom,setTo}=useExample();
+  function swap(){ setFrom(to); setTo(from); }
+  return <>
+    <div className="hero__c">
+      <h1 id="hero-h" aria-label="Switch AI chats. Keep your context.">
+        Switch{" "}
+        <button type="button" className="exchange" onClick={swap}
+          aria-label={`Swap ${apps[from]} and ${apps[to]} in the demo`}
+          title="Swap assistants in the demo">
+          {[from,to].map(id=><span key={id}><Provider id={id}/></span>)}
+          <Icon name="transfer"/>
+        </button>{" "}chats.
+        <span className="promise">Keep your context.</span>
+      </h1>
+      <div className="hero-actions">{children}</div>
+    </div>
+    <div className="hero__window">
+      <Current/>
+      <div role="group" className="app-frame" aria-label="ContextBridge transfer demo">
+        <div className="windowbar"><i/><i/><i/><span>ContextBridge</span><Icon name="lock"/>Local storage</div>
+        <div className="desk">
+          <div className="railnav">
+            <strong><img loading="lazy" width="25" height="25" src="/mark.svg" alt=""/>ContextBridge</strong>
+            <span><Icon name="folder"/>Projects</span><span><Icon name="chat"/>Chats</span>
+            <span><Icon name="memory"/>Memory</span><span className="chosen"><Icon name="transfer"/>Transfer</span>
+          </div>
+          <div className="workspace">
+            <div className="demo-head"><strong>Switch AI</strong>
+              <div className="platforms">{apps.map((app,id)=><button type="button" key={app} aria-label={"Transfer to "+app} title={app} aria-pressed={to===id} onClick={()=>{if(id===from)setFrom(to);setTo(id)}}><Provider id={id}/></button>)}</div>
+            </div>
+            <div className="route">
+              <Picker id={from} label="Source" onPick={id=>{if(id===to)setTo(from);setFrom(id)}}/>
+              <button type="button" onClick={swap} aria-label="Swap assistants"><Icon name="transfer"/></button>
+              <Picker id={to} label="Destination" onPick={id=>{if(id===from)setFrom(to);setTo(id)}}/>
+            </div>
+            <div className="demo-line"><Icon name="folder"/>Theatre ordering app<span>Smart context</span></div>
+            <div className="demo-line" aria-live="polite"><Icon name="check"/>Context preview for {apps[to]}</div>
+            <p className="sample">Guests order snacks from their seats. Keep guest checkout and use PostgreSQL for orders.</p>
+          </div>
         </div>
-        <div className="route">
-          <Picker id={from} label="Source" onPick={id=>{if(id===to)setTo(from);setFrom(id)}}/>
-          <button type="button" onClick={()=>{setFrom(to);setTo(from)}} aria-label="Swap assistants"><Icon name="transfer"/></button>
-          <Picker id={to} label="Destination" onPick={id=>{if(id===from)setFrom(to);setTo(id)}}/>
-        </div>
-        <div className="demo-line"><Icon name="folder"/>Theatre ordering app<span>Smart context</span></div>
-        <div className="demo-line"><Icon name="check"/>Context preview for {apps[to]}</div>
       </div>
     </div>
-  </div>;
+  </>;
 }
 
 const features = [
- ["Capture a conversation", "Open a supported chat. ContextBridge saves the messages it can see in your browser. Pause capture from the toolbar whenever you like.", "We’re building a theatre ordering app. Guests order snacks from their seats before the interval."],
- ["Keep project memories", "Group related chats in Projects. Review suggested facts and preferences in Memory, then approve the ones you want to reuse.", "Use PostgreSQL for orders. Keep guest checkout available without an account."],
- ["Review the prompt", "Choose a destination and a compression mode. Edit the preview before inserting it, or copy it into the next chat yourself. You press Send.", "Continue with the checkout flow. How should we handle a sold-out item after a guest adds it to the basket?"],
+ ["Capture a conversation", "Open a supported chat. ContextBridge saves the messages it can see in your browser. Pause capture from the toolbar whenever you like.", "We’re building a theatre ordering app. Guests order snacks from their seats before the interval.", "Can we let people order snacks from their theatre seats before the break?"],
+ ["Keep project memories", "Group related chats in Projects. Review suggested facts and preferences in Memory, then approve the ones you want to reuse.", "Use PostgreSQL for orders. Keep guest checkout available without an account.", "Let’s use PostgreSQL. Guests shouldn’t have to sign up."],
+ ["Review the prompt", "Choose a destination and a compression mode. Edit the preview before inserting it, or copy it into the next chat yourself. You press Send.", "Continue with the checkout flow. How should we handle a sold-out item after a guest adds it to the basket?", "What if a snack sells out while it’s in the basket?"],
 ];
 export function Guide(){
   const [index,set]=useState(0);
-  return <div className="fill guide">
-    <div className="steps">{features.map(([title,text],i)=>
-      <div key={title} className={index===i?"selected":""}>
-        <button aria-pressed={index===i} onClick={()=>set(i)}><span>0{i+1}</span>{title}<Icon name="arrow"/></button>
-        <p>{text}</p>
-      </div>)}</div>
-    <div className="paper" data-visual="" role="img" aria-label={"Example context preview. "+features.map(([, ,part])=>part).join(" ")+ " Highlighted step: "+features[index][0]}>
-      <div className="prompt">
-        <div><img loading="lazy" src="/mark.svg" alt="" width="26" height="26"/>Context preview</div>
-        {features.map(([, ,part],i)=><div key={part} className={index===i?"excerpt":""}>
-          <strong>{["Project","Approved memory","Next task"][i]}</strong><p>{part}</p>
+  const {from,to}=useExample();
+  const parts=["Project","Approved memory","Next task"];
+  return <div className="guide">
+    <div className="steps">
+      {features.map(([title,text,,message],i)=>
+        <div key={title} className={index===i?"selected":""}>
+          <button type="button" aria-pressed={index===i} aria-controls={`passage-${i}`} onClick={()=>set(i)}>
+            <span>0{i+1}</span>{title}<Icon name="arrow"/>
+          </button>
+          <p>{text}</p>
+          {index===i && <blockquote>
+            <Provider id={from}/>
+            <div><strong>Example message in {apps[from]}</strong><q>{message}</q></div>
+          </blockquote>}
         </div>)}
-      </div>
     </div>
-  </div>
+    <figure className="paper">
+      <figcaption aria-label={`Example transfer from ${apps[from]} to ${apps[to]}`}>
+        <Provider id={from}/>{apps[from]}<Icon name="arrow"/><Provider id={to}/>{apps[to]}
+      </figcaption>
+      <div className="prompt">
+        <div><img loading="lazy" src="/mark.svg" alt="" width="26" height="26"/>Prompt for {apps[to]}</div>
+        {features.map(([title,,part],i)=>
+          <div key={title} id={`passage-${i}`} className={index===i?"excerpt":""}>
+            <strong><Icon name={i===0?"chat":i===1?"memory":"check"}/>{parts[i]}</strong>
+            <p>{part}</p>
+          </div>)}
+      </div>
+      <span className="sr-example" aria-live="polite">{parts[index]}. {features[index][2]}</span>
+    </figure>
+  </div>;
 }
 
 export function Install({children}:{children:ReactNode}){
@@ -122,6 +173,8 @@ const questions=[
 ];
 export function Questions(){
   return <div className="questions">{questions.map(([q,a],i)=>
-    <details name="faq" key={q} open={i===0}><summary>{q}<Icon name="plus"/></summary><p>{a}</p></details>
+    <details name="faq" key={q} open={i===0}><summary>{q}<Icon name="plus"/></summary>
+      {i===0 && <div className="supported" aria-hidden="true">{apps.map((name,id)=><Provider id={id} key={name}/>)}</div>}
+      <p>{a}</p></details>
   )}</div>
 }

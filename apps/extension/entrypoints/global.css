@@ -29,7 +29,7 @@
 }
 
 .cb-btn-primary {
-  @apply inline-flex items-center justify-center min-h-10 gap-2 rounded-lg bg-indigo-600 px-3 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 dark:focus-visible:ring-offset-zinc-950;
+  @apply inline-flex items-center justify-center min-h-10 gap-2 rounded-lg bg-[#1a4be0] px-3 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#1139b9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 dark:focus-visible:ring-offset-zinc-950;
 }
 
 .cb-btn-secondary {
@@ -42,7 +42,7 @@
 
 :root {
   color-scheme: light;
-  --focus: #5145df;
+  --focus: #1a4be0;
   scrollbar-color: #a1a1aa transparent;
   scrollbar-width: thin;
   accent-color: var(--focus);
@@ -64,7 +64,7 @@ button:active:not(:disabled) { filter: brightness(.92); }
 .cb-card.p-3 { padding: 1rem; }
 main .text-xs, aside .text-xs { font-size: 13px; line-height: 1.45; }
 main .text-\[11px\] { font-size: 12px; line-height: 1.5; }
-.cb-popup { font-family: "Segoe UI", sans-serif; }
+
 .cb-quiet, .cb-library-row {
   @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors hover:bg-zinc-200/70 dark:hover:bg-zinc-800;
 }
@@ -89,4 +89,56 @@ main .text-\[11px\] { font-size: 12px; line-height: 1.5; }
 @media (min-width: 640px) {
   .cb-card.p-3 { padding: 1.25rem; }
   main .text-xs, aside .text-xs { font-size: 14px; }
+}
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/fonts/hanken.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+body { font-family: "Hanken Grotesk", "Segoe UI", sans-serif; }
+body, .cb-panel, .cb-settings { @apply bg-slate-50 text-slate-950 dark:bg-zinc-950 dark:text-zinc-100; }
+.cb-card, .cb-input { @apply border-slate-200 dark:border-zinc-800; }
+.cb-card, .cb-session { box-shadow: 0 3px 12px #102b5b06; }
+.cb-input { @apply text-sm focus:border-blue-600 focus:ring-blue-600; }
+.cb-btn-primary, .cb-btn-secondary { @apply min-h-11 rounded-xl text-sm; }
+.cb-btn-primary { box-shadow: 0 3px 8px #1741cd22; }
+.cb-session {
+  @apply rounded-2xl border border-blue-100 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/50;
+}
+.cb-session .cb-quiet { @apply bg-white px-2.5 text-blue-800 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-100 dark:hover:bg-blue-800; }
+.cb-session button.border-t { @apply border-blue-200/70 dark:border-blue-800; }
+.cb-provider { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
+.dark .cb-provider[src$="openai.svg"] { filter: invert(1); }
+.cb-providers { @apply mt-3 flex items-center gap-3; }
+.cb-library { @apply my-3 rounded-xl bg-white p-1.5 dark:bg-zinc-900; }
+.cb-library-row { @apply min-h-11 text-sm hover:bg-blue-50 dark:hover:bg-zinc-800; }
+.cb-count { @apply rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-zinc-800 dark:text-zinc-200; }
+.cb-library-row svg:last-child { transition: transform .18s; }
+.cb-popup footer button { color: var(--focus); }
+.cb-panel nav button { @apply text-xs; }
+.cb-panel nav button[aria-current], .cb-settings nav button[aria-current] {
+  @apply bg-blue-100/80 font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200;
+}
+.cb-panel nav button svg { width: 18px; height: 18px; }
+.cb-panel button[aria-label="Refresh local data"] { @apply rounded-lg p-2.5; }
+.cb-panel main { scroll-margin-top: 64px; }
+.cb-panel main :focus-visible { scroll-margin-top: 68px; }
+.cb-panel li:has(.cb-provider) { @apply min-h-8; }
+.cb-stats {
+  @apply grid grid-cols-3 gap-x-1 gap-y-4 rounded-xl border border-slate-200 bg-white px-2 py-4 text-center dark:border-zinc-800 dark:bg-zinc-900;
+}
+.cb-stats > div { @apply flex min-w-0 flex-col-reverse gap-0.5; overflow-wrap: anywhere; }
+.cb-stats > div:not(:nth-child(3n+1)) { @apply border-l; }
+.cb-stats .text-xs { font-size: 12px; }
+.cb-settings nav button { @apply min-h-11 rounded-lg text-sm; }
+.cb-settings .cb-card { @apply sm:p-7; }
+.cb-settings .cb-card > div:has(> label) { @apply py-1; }
+@media (max-width: 349px) {
+  .cb-stats { @apply grid-cols-2; }
+  .cb-stats > div:nth-child(n) { border: none; }
+  .cb-panel header { @apply px-2; }
+  .cb-panel header img { width: 24px; height: 24px; }
 }

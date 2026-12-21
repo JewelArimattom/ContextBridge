@@ -1,0 +1,39 @@
+{
+  "name": "@contextbridge/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "@contextbridge/adapters": "workspace:*",
+    "@contextbridge/capture-engine": "workspace:*",
+    "@contextbridge/context-engine": "workspace:*",
+    "@contextbridge/memory-engine": "workspace:*",
+    "@contextbridge/protocol": "workspace:*",
+    "@contextbridge/security": "workspace:*",
+    "@contextbridge/shared-types": "workspace:*",
+    "@contextbridge/storage": "workspace:*",
+    "@contextbridge/transfer-engine": "workspace:*",
+    "@contextbridge/utils": "workspace:*",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zustand": "^5.0.5"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.320",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "wxt": "^0.20.6"
+  }
+}

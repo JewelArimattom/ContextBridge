@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@contextbridge/shared-types": ["../../packages/shared-types/src/index.ts"],
+      "@contextbridge/utils": ["../../packages/utils/src/index.ts"],
+      "@contextbridge/security": ["../../packages/security/src/index.ts"],
+      "@contextbridge/protocol": ["../../packages/protocol/src/index.ts"],
+      "@contextbridge/memory-engine": ["../../packages/memory-engine/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

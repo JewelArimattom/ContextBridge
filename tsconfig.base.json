@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "paths": {
+      "@contextbridge/shared-types": ["./packages/shared-types/src/index.ts"],
+      "@contextbridge/utils": ["./packages/utils/src/index.ts"],
+      "@contextbridge/security": ["./packages/security/src/index.ts"],
+      "@contextbridge/storage": ["./packages/storage/src/index.ts"],
+      "@contextbridge/adapters": ["./packages/adapters/src/index.ts"],
+      "@contextbridge/capture-engine": ["./packages/capture-engine/src/index.ts"],
+      "@contextbridge/protocol": ["./packages/protocol/src/index.ts"],
+      "@contextbridge/context-engine": ["./packages/context-engine/src/index.ts"],
+      "@contextbridge/transfer-engine": ["./packages/transfer-engine/src/index.ts"],
+      "@contextbridge/memory-engine": ["./packages/memory-engine/src/index.ts"],
+      "@contextbridge/ai-engine": ["./packages/ai-engine/src/index.ts"],
+      "@contextbridge/sync-engine": ["./packages/sync-engine/src/index.ts"]
+    }
+  }
+}

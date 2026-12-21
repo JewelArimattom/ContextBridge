@@ -1,0 +1,27 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./*"],
+      "@contextbridge/shared-types": ["../../packages/shared-types/src/index.ts"],
+      "@contextbridge/utils": ["../../packages/utils/src/index.ts"],
+      "@contextbridge/security": ["../../packages/security/src/index.ts"],
+      "@contextbridge/storage": ["../../packages/storage/src/index.ts"],
+      "@contextbridge/adapters": ["../../packages/adapters/src/index.ts"],
+      "@contextbridge/capture-engine": ["../../packages/capture-engine/src/index.ts"],
+      "@contextbridge/protocol": ["../../packages/protocol/src/index.ts"],
+      "@contextbridge/context-engine": ["../../packages/context-engine/src/index.ts"],
+      "@contextbridge/transfer-engine": ["../../packages/transfer-engine/src/index.ts"],
+      "@contextbridge/memory-engine": ["../../packages/memory-engine/src/index.ts"]
+    }
+  },
+  "include": [
+    ".wxt/wxt.d.ts",
+    "entrypoints/**/*",
+    "components/**/*",
+    "hooks/**/*",
+    "stores/**/*",
+    "lib/**/*"
+  ]
+}

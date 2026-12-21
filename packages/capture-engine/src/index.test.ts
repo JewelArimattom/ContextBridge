@@ -1,0 +1,89 @@
+// @vitest-environment happy-dom
+import "fake-indexeddb/auto";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ChatGPTAdapter } from "@contextbridge/adapters";
+import {
+  ConversationCaptureEngine,
+  type CaptureBatchPayload,
+} from "@contextbridge/capture-engine";
+import {
+  ContextBridgeDB,
+  ensureDefaultInbox,
+  listMessagesByConversation,
+  persistCaptureBatch,
+} from "@contextbridge/storage";
+
+describe("ConversationCaptureEngine + Dexie integration", () => {
+  let db: ContextBridgeDB;
+
+  beforeEach(async () => {
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: new URL("https://chatgpt.com/c/stream-test"),
+    });
+    document.body.innerHTML = "";
+    db = new ContextBridgeDB(`cb_cap_${Math.random().toString(36).slice(2)}`);
+    await ensureDefaultInbox(db);
+  });
+
+  afterEach(async () => {
+    await db.delete();
+  });
+
+  it("deduplicates streaming updates and marks completed edits accurately", async () => {
+    const adapter = new ChatGPTAdapter();
+    const batches: CaptureBatchPayload[] = [];
+    const engine = new ConversationCaptureEngine({
+      adapter,
+      onBatch: async (batch) => {
+        batches.push(batch);
+        await persistCaptureBatch(batch, db);
+      },
+    });
+
+    // Initial streaming message
+    document.body.innerHTML = `
+      <div data-message-author-role="user" data-message-id="m1">Hello</div>
+      <div data-message-author-role="assistant" data-message-id="m2" class="result-streaming">Thinking...</div>
+    `;
+    await engine.start();
+    expect(batches).toHaveLength(1);
+    expect(batches[0]?.messages).toHaveLength(2);
+
+    // Repeating same capture produces zero duplicate batches
+    const unchanged = await engine.captureNow();
+    expect(unchanged).toHaveLength(0);
+
+    // Streaming update completes the assistant message (same message ID)
+    document.body.innerHTML = `
+      <div data-message-author-role="user" data-message-id="m1">Hello</div>
+      <div data-message-author-role="assistant" data-message-id="m2">Final completed response.</div>
+    `;
+    const streamed = await engine.captureNow();
+    expect(streamed).toHaveLength(1);
+    expect(streamed[0]?.status).toBe("completed");
+
+    // Subsequent edit marks message as edited
+    document.body.innerHTML = `
+      <div data-message-author-role="user" data-message-id="m1">Hello</div>
+      <div data-message-author-role="assistant" data-message-id="m2">Edited final response.</div>
+    `;
+    const edited = await engine.captureNow();
+    expect(edited).toHaveLength(1);
+    expect(edited[0]?.status).toBe("edited");
+
+    // Verify Dexie contains exactly 2 records (no duplicates)
+    const persisted = await listMessagesByConversation("conv_chatgpt_stream-test", db);
+    expect(persisted).toHaveLength(2);
+    expect(persisted.find((m) => m.externalId === "m2")?.content).toContain(
+      "Edited final response."
+    );
+
+    // Pause prevents capture
+    engine.pause();
+    document.body.innerHTML += `<div data-message-author-role="user" data-message-id="m3">While paused</div>`;
+    expect(await engine.captureNow()).toHaveLength(0);
+
+    engine.stop();
+  });
+});

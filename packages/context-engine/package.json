@@ -1,0 +1,19 @@
+{
+  "name": "@contextbridge/context-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@contextbridge/protocol": "workspace:*",
+    "@contextbridge/security": "workspace:*",
+    "@contextbridge/shared-types": "workspace:*",
+    "@contextbridge/utils": "workspace:*"
+  }
+}

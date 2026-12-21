@@ -1,0 +1,17 @@
+{
+  "name": "@contextbridge/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@contextbridge/memory-engine": "workspace:*",
+    "@contextbridge/protocol": "workspace:*",
+    "@contextbridge/security": "workspace:*",
+    "@contextbridge/shared-types": "workspace:*",
+    "zod": "^3.25.0"
+  }
+}

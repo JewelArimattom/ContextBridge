@@ -1,0 +1,5 @@
+out/
+.taste-skill/
+shots/
+*.tsbuildinfo
+!public/contextbridge.zip

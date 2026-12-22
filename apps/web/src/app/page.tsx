@@ -1,6 +1,5 @@
 import { Current } from "./current";
-import { PageMotion } from "./page-motion";
-import { TransferExample, Hero, Guide, Install, Questions, Navigation } from "./product";
+import { TransferExample, Hero, Guide, Install, Questions, Navigation, SiteHeader } from "./product";
 import extension from "../../../extension/package.json";
 
 const { version } = extension;
@@ -16,19 +15,15 @@ function Download({label="Download extension ZIP"}:{label?:string}) {
 
 export default function HomePage(){
   return <>
-    <header className="nav nav--cards"><div className="wrap nav__bar">
+    <SiteHeader>
       <a className="skip-link" href="#top">Skip to content</a>
       <Brand/>
       <Navigation links={links}/>
       <div className="nav__actions"><Download label="Download"/></div>
-      <button className="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
-        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h16M2 14h16" stroke="currentColor" strokeWidth="1.6"/></svg>
-      </button>
-    </div></header>
-    <PageMotion/>
+    </SiteHeader>
     <main id="top">
       <TransferExample>
-        <section className="hero hero--centred" data-enter="" aria-labelledby="hero-h">
+        <section className="hero hero--centred" aria-labelledby="hero-h">
           <div className="wrap"><div className="hero-text">
             <Hero>
               <p className="hero__lead">Move your project between ChatGPT, Claude, Gemini and DeepSeek. Choose what the next chat remembers.</p>
@@ -47,7 +42,7 @@ export default function HomePage(){
           </div>
         </section>
       </TransferExample>
-      <section className="section ground-inverse" id="install" data-moment="iris-opens" data-moment-opts='{"from":"base"}'>
+      <section className="section ground-inverse" id="install">
         <div className="wrap">
           <div className="section-head"><h2>Install the browser extension.</h2></div>
           <Install><Download/></Install>

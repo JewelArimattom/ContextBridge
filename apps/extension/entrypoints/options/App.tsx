@@ -510,7 +510,7 @@ function FieldRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+    <div className="cb-field flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
       <label htmlFor={htmlFor} className="text-xs font-medium">
         {label}
       </label>
@@ -531,7 +531,7 @@ function ToggleRow({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-4">
+    <label className="cb-field flex cursor-pointer items-start justify-between gap-4">
       <div>
         <p className="text-xs font-medium">{label}</p>
         <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{description}</p>

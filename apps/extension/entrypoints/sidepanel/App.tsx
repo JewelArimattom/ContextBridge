@@ -194,9 +194,9 @@ export function SidepanelApp() {
   };
 
   return (
-    <div className="cb-panel mx-auto flex min-h-screen max-w-3xl flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="cb-panel mx-auto flex min-h-screen max-w-5xl flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       {/* Header */}
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 bg-white/95 px-3 py-2.5 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 bg-white px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex items-center gap-2">
           <Logo size={30} />
           <span className="text-base font-bold tracking-tight">ContextBridge</span>
@@ -243,7 +243,7 @@ export function SidepanelApp() {
       {(workspaceError || error) && (
         <div
           role="alert"
-          className="m-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300"
+          className="cb-error m-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300"
         >
           {workspaceError || error}
         </div>
@@ -269,7 +269,7 @@ export function SidepanelApp() {
               </div>
               {activeTab.platform ? (
                 <>
-                  <p className="mt-2 line-clamp-2 break-words text-sm font-medium">
+                  <p className="mt-3 line-clamp-2 break-words text-lg font-semibold leading-tight tracking-tight">
                     {activeTab.conversationTitle || activeTab.title || "Active session"}
                   </p>
                   <p className="mt-1 text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
@@ -302,13 +302,16 @@ export function SidepanelApp() {
               </button>
             </section>
 
-            <section className="cb-stats" aria-label="Local library">
-              <StatTile label="Projects" value={stats.projects} />
-              <StatTile label="Conversations" value={stats.conversations} />
-              <StatTile label="Messages" value={stats.messages} />
-              <StatTile label="Memories" value={stats.memoryItems} />
-              <StatTile label="Snapshots" value={stats.contextSnapshots} />
-              <StatTile label="Transfers" value={stats.transfers} />
+            <section className="cb-card p-3">
+              <h2 className="mb-2 text-base font-semibold tracking-tight">Local library</h2>
+              <dl className="cb-stats">
+                <LibraryCount label="Projects" value={stats.projects} />
+                <LibraryCount label="Chats" value={stats.conversations} />
+                <LibraryCount label="Messages" value={stats.messages} />
+                <LibraryCount label="Memories" value={stats.memoryItems} />
+                <LibraryCount label="Snapshots" value={stats.contextSnapshots} />
+                <LibraryCount label="Transfers" value={stats.transfers} />
+              </dl>
             </section>
 
             <section className="cb-card p-3">
@@ -321,7 +324,10 @@ export function SidepanelApp() {
                       key={id}
                       className="flex items-center justify-between text-xs"
                     >
-                      <span className="flex items-center gap-3"><ProviderIcon platform={id}/>{cap.displayName}</span>
+                      <a className="flex min-h-9 items-center gap-3 hover:underline" href={cap.baseUrl}
+                        target="_blank" rel="noopener noreferrer" aria-label={`Open ${cap.displayName} in a new tab`}>
+                        <ProviderIcon platform={id}/>{cap.displayName}
+                      </a>
                       <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-medium capitalize text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
                         {cap.status}
                       </span>
@@ -670,41 +676,53 @@ export function SidepanelApp() {
               <EmptyState
                 icon={ArrowLeftRight}
                 title="No saved chats yet"
-                description="Open ChatGPT, Claude, Gemini, or DeepSeek and capture a conversation. Then return here to review it."
+                description="Choose an assistant and capture a conversation. Return here to review it before switching AI."
                 providers
               />
             ) : (
               <>
-                <fieldset disabled={generating} className="cb-card space-y-2.5 p-3"
+                <fieldset disabled={generating} className="cb-card cb-transfer space-y-2.5 p-3"
                   onChange={() => { setContextResult(null); setPreviewError(""); }}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg font-semibold tracking-tight">{page === "save" ? "Save Context" : "Switch AI"}</h2>
-                    {sourceChat && <span className="flex items-center gap-3 rounded-lg bg-blue-50 px-3 py-2 text-blue-700 dark:bg-blue-950 dark:text-blue-200" aria-hidden="true">
-                      <ProviderIcon platform={sourceChat.platform}/>
-                      <ArrowLeftRight size={16}/>
-                      <ProviderIcon platform={destPlatform}/>
-                    </span>}
+                    <h2 className="text-2xl font-semibold tracking-tight">{page === "save" ? "Save Context" : "Switch AI"}</h2>
+                    <div className="cb-destinations" role="group" aria-label="Quick destination">
+                      {PRIMARY_PLATFORMS.map(id =>
+                        <button key={id} type="button" aria-pressed={id === destPlatform}
+                          aria-label={`Transfer to ${PLATFORM_CAPABILITIES[id].displayName}`}
+                          title={PLATFORM_CAPABILITIES[id].displayName}
+                          onClick={() => {
+                            if (id === destPlatform) return;
+                            setDestPlatform(id);
+                            setContextResult(null);
+                            setPreviewError("");
+                          }}>
+                          <ProviderIcon platform={id} />
+                        </button>)}
+                    </div>
                   </div>
-                  <p className="text-xs">
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
                     {page === "save"
                       ? "Build a preview, then click Save to keep a snapshot on this device."
                       : "Check the source chat and destination, then review the preview before inserting. You send the message yourself."}
                   </p>
                   <label htmlFor="source-chat" className="block pt-1 text-xs font-medium">Source conversation</label>
-                  <select id="source-chat"
-                    className="cb-input"
-                    value={sourceId ?? conversations[0]?.id ?? ""}
-                    onChange={(e) => setSourceId(e.target.value)}
-                  >
-                    {sourceId && !conversations.some(c => c.id === sourceId) && (
-                      <option disabled value={sourceId}>Select a saved chat</option>
-                    )}
-                    {conversations.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.title} ({PLATFORM_CAPABILITIES[c.platform].displayName})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="cb-source">
+                    {sourceChat && <ProviderIcon platform={sourceChat.platform} />}
+                    <select id="source-chat"
+                      className="cb-input"
+                      value={sourceId ?? conversations[0]?.id ?? ""}
+                      onChange={(e) => setSourceId(e.target.value)}
+                    >
+                      {sourceId && !conversations.some(c => c.id === sourceId) && (
+                        <option disabled value={sourceId}>Select a saved chat</option>
+                      )}
+                      {conversations.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title} ({PLATFORM_CAPABILITIES[c.platform].displayName})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
                     <label className="min-w-0 text-xs font-medium">Destination AI
                     <select
@@ -941,13 +959,11 @@ export function SidepanelApp() {
   );
 }
 
-function StatTile({ label, value }: { label: string; value: number }) {
+function LibraryCount({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-        {label}
-      </p>
-      <p className="text-xl font-semibold tabular-nums">{value.toLocaleString()}</p>
+      <dt className="text-xs text-zinc-600 dark:text-zinc-400">{label}</dt>
+      <dd className="text-sm font-semibold tabular-nums">{value.toLocaleString()}</dd>
     </div>
   );
 }

@@ -1,6 +1,39 @@
 "use client";
 import { Current } from "./current";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+
+export function SiteHeader({children}:{children:ReactNode}) {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggle.current?.focus();
+      }
+    }
+    document.body.classList.add("nav-locked");
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.classList.remove("nav-locked");
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+  return <header className={`nav nav--cards${open ? " is-open" : ""}`} onClick={event => {
+    if (open && (event.target as Element).closest("a")) setOpen(false);
+  }}>
+    <div className="wrap nav__bar">
+      {children}
+      <button ref={toggle} className="nav__toggle" type="button" aria-expanded={open}
+        aria-label="Menu" onClick={() => setOpen(!open)}>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <path d={open ? "M4 4l12 12M16 4L4 16" : "M2 6h16M2 14h16"} stroke="currentColor" strokeWidth="1.6"/>
+        </svg>
+      </button>
+    </div>
+  </header>;
+}
 
 export function Navigation({links}:{links:string[][]}) {
   const [current, setCurrent] = useState("");
@@ -83,7 +116,7 @@ export function Hero({children}:{children:ReactNode}){
         <div className="desk">
           <div className="railnav">
             <strong><img loading="lazy" width="25" height="25" src="/mark.svg" alt=""/>ContextBridge</strong>
-            <span><Icon name="folder"/>Projects</span><span><Icon name="chat"/>Chats</span>
+            <span><Icon name="chat"/>Chats</span><span><Icon name="folder"/>Projects</span>
             <span><Icon name="memory"/>Memory</span><span className="chosen"><Icon name="transfer"/>Transfer</span>
           </div>
           <div className="workspace">
@@ -91,9 +124,9 @@ export function Hero({children}:{children:ReactNode}){
               <div className="platforms">{apps.map((app,id)=><button type="button" key={app} aria-label={"Transfer to "+app} title={app} aria-pressed={to===id} onClick={()=>{if(id===from)setFrom(to);setTo(id)}}><Provider id={id}/></button>)}</div>
             </div>
             <div className="route">
-              <Picker id={from} label="Source" onPick={id=>{if(id===to)setTo(from);setFrom(id)}}/>
+              <Picker id={from} label="Source AI" onPick={id=>{if(id===to)setTo(from);setFrom(id)}}/>
               <button type="button" onClick={swap} aria-label="Swap assistants"><Icon name="transfer"/></button>
-              <Picker id={to} label="Destination" onPick={id=>{if(id===from)setFrom(to);setTo(id)}}/>
+              <Picker id={to} label="Destination AI" onPick={id=>{if(id===from)setFrom(to);setTo(id)}}/>
             </div>
             <div className="demo-line"><Icon name="folder"/>Theatre ordering app<span>Smart context</span></div>
             <div className="demo-line" aria-live="polite"><Icon name="check"/>Context preview for {apps[to]}</div>
@@ -148,18 +181,25 @@ export function Guide(){
 export function Install({children}:{children:ReactNode}){
   const [brave,set]=useState(false);
   const address = (brave?"brave":"chrome")+"://extensions/";
-  return <div className="fill setup">
+  return <div className="setup">
     <div>
-      <p>This is a manual ZIP installation for desktop browsers. Pick your browser to see the steps.</p>
-      <div className="browsers">{["Chrome","Brave"].map((b,i)=><button key={b} aria-pressed={brave===!!i} onClick={()=>set(!!i)}>{b}</button>)}</div>
-      {children}
-    </div>
+      <p>Install the ZIP manually in Chrome or Brave on desktop.</p>
+      <div className="install-actions">
+        <div className="browsers" role="group" aria-label="Browser">{["Chrome","Brave"].map((b,i)=><button key={b} aria-pressed={brave===!!i} onClick={()=>set(!!i)}>{b}</button>)}</div>
+        {children}
+      </div>
     <ol aria-live="polite">
       <li><strong>Extract the ZIP</strong><p>Keep the extracted folder somewhere permanent. Your browser loads ContextBridge from there.</p></li>
       <li><strong>Open {brave?"Brave":"Chrome"} extensions</strong><p>Type <code>{address}</code> in the address bar. Turn on Developer mode.</p></li>
       <li><strong>Choose Load unpacked</strong><p>Select the folder containing <code>manifest.json</code>. Pin ContextBridge in the Extensions menu.</p></li>
       <li><strong>Refresh your chat</strong><p>Open the toolbar icon to check capture. Choose Switch AI to prepare a transfer.</p></li>
     </ol>
+    </div>
+    <figure className="popup-preview">
+      <img src="/extension-popup.png" width="368" height="587" loading="lazy"
+        alt="ContextBridge popup with shortcuts for ChatGPT, Claude, Gemini and DeepSeek, plus Switch AI and Save Context."/>
+      <figcaption>Open ContextBridge from the toolbar and choose an assistant to start a chat.</figcaption>
+    </figure>
   </div>
 }
 

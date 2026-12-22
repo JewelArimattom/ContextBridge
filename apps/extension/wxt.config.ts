@@ -58,7 +58,7 @@ export default defineConfig({
     name: "ContextBridge",
     description:
       "Switch your AI, not your workflow. Local-first universal AI context and memory extension.",
-    version: "0.1.0",
+    version: "0.1.1",
     permissions: ["storage", "sidePanel", "activeTab", "tabs"],
     optional_host_permissions: [
       "https://chatgpt.com/*",

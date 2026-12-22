@@ -12,7 +12,7 @@ body .hero.hero--centred .hero__c {
   justify-items:center;
   text-align:center;
   gap:clamp(16px,2.2vh,26px);
-  padding-block:clamp(34px,5.6svh,74px) 8px;
+  padding-block:clamp(80px,5.6svh,74px) 8px;
   container-type:inline-size;
 }
 body .hero #hero-h {
@@ -164,7 +164,13 @@ body .nav__link[aria-current]{color:#1745ce;text-decoration:underline;text-under
 .demo-line span{margin-left:auto;color:#596476;font-size:13px}
 body .section-head{max-width:none}
 body .section-head h2{font-weight:500;letter-spacing:-.045em}
-.setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gutter)}
+.setup{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--gutter);align-items:center}
+body main > #install.section, body main > #install.section > .wrap {height:auto}
+#install .section-head {max-width:none;margin-bottom:24px}
+.popup-preview {margin:0;display:grid;justify-items:center;gap:20px}
+.popup-preview img {width:min(368px,100%);height:auto;border-radius:16px}
+.popup-preview figcaption {max-width:36ch;text-align:center;text-wrap:balance;font-size:16px;line-height:1.5;color:#c7c7c7}
+.install-actions {display:flex;align-items:center;flex-wrap:wrap;gap:16px}
 .steps,.questions,.setup ol{display:flex;flex-direction:column;justify-content:space-evenly}
 .setup li{border-top:1px solid #d3d8df}
 .steps button,.questions summary{font-size:clamp(20px,2vw,30px);letter-spacing:-.035em;font-weight:500;display:flex;align-items:center;text-align:left;gap:16px;min-height:44px;padding:0;width:100%}
@@ -271,13 +277,13 @@ body main #features > .wrap { height:auto }
   .prompt { padding:8px }
   .prompt > div:first-child { padding-top:10px;font-size:18px }
 }
-.setup>div{padding-right:5%;display:flex;flex-direction:column;align-items:flex-start;gap:28px;justify-content:center}
-.setup>div>p{font-size:clamp(24px,2.5vw,40px);line-height:1.2;color:white;letter-spacing:-.035em}
+.setup>div{padding-right:5%;display:flex;flex-direction:column;align-items:flex-start;gap:24px;justify-content:center}
+.setup>div>p{font-size:clamp(20px,1.6vw,26px);line-height:1.35;color:white;letter-spacing:-.02em}
 .browsers{border:1px solid #565656;border-radius:30px;padding:4px}
 .browsers button{padding:0 22px;min-height:44px;border-radius:24px}
 .browsers button[aria-pressed=true]{background:white;color:#141414}
 .browsers button:hover{box-shadow:inset 0 0 0 1px #909090}
-.setup ol{list-style:none;counter-reset:steps;margin:0;padding:0}
+.setup ol{width:100%;list-style:none;counter-reset:steps;margin:0;padding:0}
 .setup li{position:relative;padding:18px 0 18px 48px;counter-increment:steps;border-color:#414141}
 .setup li:before{content:counter(steps,decimal-leading-zero);position:absolute;left:0;top:23px;color:#acc6ff}
 .setup li strong{font-size:22px;font-weight:500}
@@ -330,20 +336,6 @@ body .nav__logo{font-size:19px}
 @media(max-width:389px){
  html body header.nav:not(.is-open) .nav__actions{display:none}
  html body .nav__bar{gap:8px}
-}
-
-/* Keep the installation reveal on a fixed paint layer. Its radius changes on scroll. */
-#install .mo-io__stage > .mo-io__ring {
-  inset: 0;
-  width: auto;
-  height: auto;
-  transform: none;
-  border: none;
-  border-radius: 0;
-  will-change: auto;
-  background: radial-gradient(circle at var(--mo-cx) var(--mo-cy),
-    transparent calc(var(--mo-r) - 1px), var(--accent) calc(var(--mo-r) - .5px),
-    transparent calc(var(--mo-r) + .5px));
 }
 
 /* The full product window determines the smallest usable hero. */
@@ -536,31 +528,20 @@ body #faq .help {
   .questions summary svg { width: 28px; height: 28px }
 }
 
-/* Smooth the kit's scroll-driven radius without intercepting wheel or touch events. */
-@property --mo-r {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
+/* Move the artwork as one layer, leaving the demo and its controls stationary. */
+@keyframes drift {
+  from { transform: translate(-5%, 4%) }
+  to { transform: translate(5%, -4%) }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .current, .footer-current {
+    animation: drift 7s ease-in-out infinite alternate paused;
+  }
+  .footer-current { animation-duration: 10s }
+  :is(.current, .footer-current).in-view[data-paused="false"] { animation-play-state: running }
   html[data-type="software"]:not(:has(:focus-visible)) { scroll-behavior: smooth }
   .questions details[open] p,.steps blockquote { animation: answer-in .32s ease-out }
 }
 @keyframes answer-in { from { opacity: .25; transform: translateY(-4px) } }
-@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
-  #install.mo-io.is-live { transition: --mo-r 700ms cubic-bezier(.2,.65,.3,1) }
-  #install.mo-io.is-live > .mo-io__stage {
-    display: block;
-    transition: opacity .32s ease-out;
-  }
-  #install.mo-io.is-live.is-open > .mo-io__stage {
-    opacity: 0;
-    transition-delay: .34s;
-  }
-  #install.mo-io.is-live :is(h2, p, li, button, a) { transition: opacity .44s ease-out, background-color .2s, color .2s, transform .2s }
-  #install:focus-within > .mo-io__stage { visibility: hidden }
-}
-
-
 .questions details[open] svg path { d: path("M4 12h16"); }
 .steps button { scroll-margin-top: calc(var(--nav) + 18px); }

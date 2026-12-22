@@ -79,11 +79,12 @@ export function PopupApp() {
 
   return (
     <div className="cb-popup text-[13px]">
-      <header className="flex items-center gap-2.5 px-4 py-4">
-        <Logo size={34} />
+      <header className="flex items-center gap-2.5 px-4 py-3">
+        <Logo size={30} />
         <div className="flex-1">
           <h1 className="text-lg font-bold tracking-tight">ContextBridge</h1>
         </div>
+        {initialized && <CaptureStatusBadge status={activeTab.captureStatus} />}
         <button className="cb-quiet" aria-label="Settings" title="Settings" onClick={() => void openPage("options")}>
           <Settings size={18} />
         </button>
@@ -92,14 +93,13 @@ export function PopupApp() {
       {(actionError || error) && (
         <p role="alert" className="mx-4 mb-3 text-rose-700 dark:text-rose-300">{actionError || error}</p>
       )}
-      <main className="px-4">
-        <section className="cb-session p-4" aria-label="Active conversation" aria-busy={!initialized}>
-          <div className="flex items-center gap-2">
+      <main className="px-4 pt-4">
+        <section className="cb-session p-3.5" aria-label="Active conversation" aria-busy={!initialized}>
+          <div className="flex flex-wrap items-center gap-2">
             {platform && <ProviderIcon platform={activeTab.platform} />}
-            <h2 className="min-w-0 flex-1 text-base font-semibold leading-tight tracking-tight">
-              {!initialized ? "Loading…" : platform || "No AI tab detected"}
+            <h2 className="flex-1 text-base font-semibold leading-tight tracking-tight">
+              {!initialized ? "Loading…" : platform || "Start a conversation"}
             </h2>
-            {initialized && <CaptureStatusBadge status={activeTab.captureStatus} />}
             {platform && (
               <button className="cb-quiet" onClick={handleToggleCapture}
                 aria-label={isCapturing ? "Pause Capture" : "Start Capture"}
@@ -112,7 +112,7 @@ export function PopupApp() {
           {platform ? (
             <>
               {title && title.toLowerCase() !== platform.toLowerCase() &&
-                <p className="mt-3 line-clamp-2 break-words text-[15px] font-semibold" title={title}>{title}</p>}
+                <p className="mt-3 line-clamp-2 break-words text-lg font-semibold leading-tight tracking-tight" title={title}>{title}</p>}
               <p className="mt-2 flex items-center gap-2 tabular-nums text-zinc-600 dark:text-zinc-400">
                 <span>{activeTab.messageCount.toLocaleString()} {activeTab.messageCount === 1 ? "message" : "messages"}</span>
                 <span aria-hidden="true">·</span>
@@ -121,7 +121,7 @@ export function PopupApp() {
             </>
           ) : (
             initialized && <>
-              <p className="mt-2 text-zinc-600 dark:text-zinc-300">Open ChatGPT, Claude, Gemini, or DeepSeek to capture a chat.</p>
+              <p className="mt-2 text-slate-600 dark:text-slate-300">Choose an assistant to open a chat in a new tab.</p>
               <Providers />
             </>
           )}
@@ -142,10 +142,10 @@ export function PopupApp() {
           </button>
         </div>
         <section className="cb-library" aria-label="Local Database">
-          <div className="mb-1 flex items-center justify-between">
-            <button className="cb-quiet text-sm font-semibold" onClick={() => void openPage("projects")}>Workspaces</button>
+          <div className="mb-1 flex items-center justify-between pr-2">
+            <h2 className="px-2 py-2 text-sm font-semibold">Library</h2>
             <span className="flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-              <HardDrive size={14} /> {initialized ? "Offline-first" : "Loading…"}
+              <HardDrive size={14} /> {initialized ? "Stored locally" : "Loading…"}
             </span>
           </div>
           {library.map(([page, label, count, Icon]) => (
@@ -160,7 +160,7 @@ export function PopupApp() {
       </main>
       <footer className="border-t bg-white px-4 py-2 dark:bg-zinc-900">
         <button className="cb-quiet w-full font-semibold text-indigo-700 dark:text-indigo-300" onClick={() => void openPage("overview")}>
-          <PanelRightOpen size={16} /> Open Sidebar
+          <PanelRightOpen size={16} /> Open side panel
         </button>
       </footer>
     </div>

@@ -15,7 +15,14 @@ export function ProviderIcon({ platform }: { platform: AIPlatform | null }) {
 }
 
 export function Providers() {
-  return <div className="cb-providers" aria-hidden="true">
-    {PRIMARY_PLATFORMS.map(platform => <ProviderIcon key={platform} platform={platform} />)}
+  return <div className="cb-providers">
+    {PRIMARY_PLATFORMS.map(platform => {
+      const { displayName, baseUrl } = PLATFORM_CAPABILITIES[platform];
+      return <a key={platform} href={baseUrl} target="_blank" rel="noopener noreferrer"
+        aria-label={`Open ${displayName} in a new tab`}>
+        <ProviderIcon platform={platform} />
+        {platform === "gemini" ? "Gemini" : displayName}
+      </a>;
+    })}
   </div>;
 }

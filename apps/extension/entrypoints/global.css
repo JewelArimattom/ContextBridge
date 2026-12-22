@@ -55,7 +55,7 @@
   scrollbar-color: #52525b transparent;
 }
 ::selection { background: #dcdafe; color: #27205e; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -101,21 +101,36 @@ main .text-\[11px\] { font-size: 12px; line-height: 1.5; }
 body { font-family: "Hanken Grotesk", "Segoe UI", sans-serif; }
 body, .cb-panel, .cb-settings { @apply bg-slate-50 text-slate-950 dark:bg-zinc-950 dark:text-zinc-100; }
 .cb-card, .cb-input { @apply border-slate-200 dark:border-zinc-800; }
-.cb-card, .cb-session { box-shadow: 0 3px 12px #102b5b06; }
+
 .cb-input { @apply text-sm focus:border-blue-600 focus:ring-blue-600; }
 .cb-btn-primary, .cb-btn-secondary { @apply min-h-11 rounded-xl text-sm; }
 .cb-btn-primary { box-shadow: 0 3px 8px #1741cd22; }
 .cb-session {
-  @apply rounded-2xl border border-blue-100 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/50;
+  @apply rounded-xl border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/50;
 }
 .cb-session .cb-quiet { @apply bg-white px-2.5 text-blue-800 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-100 dark:hover:bg-blue-800; }
 .cb-session button.border-t { @apply border-blue-200/70 dark:border-blue-800; }
 .cb-provider { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
 .dark .cb-provider[src$="openai.svg"] { filter: invert(1); }
-.cb-providers { @apply mt-3 flex items-center gap-3; }
-.cb-library { @apply my-3 rounded-xl bg-white p-1.5 dark:bg-zinc-900; }
+.cb-providers {
+  @apply mx-auto mt-3 grid w-full max-w-sm grid-cols-4 gap-1;
+}
+.cb-providers a {
+  @apply flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-medium text-slate-800 transition-colors hover:bg-blue-100 dark:text-blue-100 dark:hover:bg-blue-900;
+}
+.cb-providers .cb-provider { width: 24px; height: 24px; }
+.cb-popup, .cb-popup header { @apply bg-white dark:bg-zinc-900; }
+.cb-popup header { @apply border-b; }
+.cb-popup .cb-library-row { @apply px-2.5; }
+.cb-popup .cb-library-row + .cb-library-row { @apply mt-0.5; }
+.cb-popup footer { @apply py-1.5; }
+.cb-popup .cb-session h2 { @apply text-lg font-bold; }
+.cb-popup .cb-session > p { @apply mt-1.5; }
+.cb-popup .cb-session > button { @apply mt-2; }
+.cb-popup .cb-session .cb-quiet { @apply min-h-8; }
+.cb-library { @apply my-3 -mx-1.5; }
 .cb-library-row { @apply min-h-11 text-sm hover:bg-blue-50 dark:hover:bg-zinc-800; }
-.cb-count { @apply rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-zinc-800 dark:text-zinc-200; }
+.cb-count { @apply text-sm text-slate-600 dark:text-zinc-300; }
 .cb-library-row svg:last-child { transition: transform .18s; }
 .cb-popup footer button { color: var(--focus); }
 .cb-panel nav button { @apply text-xs; }
@@ -127,18 +142,61 @@ body, .cb-panel, .cb-settings { @apply bg-slate-50 text-slate-950 dark:bg-zinc-9
 .cb-panel main { scroll-margin-top: 64px; }
 .cb-panel main :focus-visible { scroll-margin-top: 68px; }
 .cb-panel li:has(.cb-provider) { @apply min-h-8; }
-.cb-stats {
-  @apply grid grid-cols-3 gap-x-1 gap-y-4 rounded-xl border border-slate-200 bg-white px-2 py-4 text-center dark:border-zinc-800 dark:bg-zinc-900;
+.cb-stats { @apply grid grid-cols-2 gap-x-6 sm:grid-cols-3; }
+.cb-stats > div {
+  @apply flex min-w-0 items-baseline justify-between gap-2 border-t py-2;
+  overflow-wrap: anywhere;
 }
-.cb-stats > div { @apply flex min-w-0 flex-col-reverse gap-0.5; overflow-wrap: anywhere; }
-.cb-stats > div:not(:nth-child(3n+1)) { @apply border-l; }
-.cb-stats .text-xs { font-size: 12px; }
 .cb-settings nav button { @apply min-h-11 rounded-lg text-sm; }
 .cb-settings .cb-card { @apply sm:p-7; }
-.cb-settings .cb-card > div:has(> label) { @apply py-1; }
+.cb-settings .cb-field { @apply py-1; }
+.cb-settings .cb-field + .cb-field { @apply border-t pt-5; }
+.cb-field > label, .cb-field p:first-child { @apply text-sm font-semibold; }
+.cb-field p + p { @apply mt-1 text-slate-600 dark:text-zinc-300; }
+.cb-settings aside h1 { @apply text-lg leading-tight; }
+.cb-settings aside p { @apply text-xs text-slate-600 dark:text-zinc-300; }
+.cb-settings nav button { @apply gap-3; }
+.cb-input { @apply border-slate-300 dark:border-zinc-700; }
+.cb-switch:checked { background: #1a4be0; }
+.cb-destinations { @apply flex gap-1; }
+.cb-destinations button { @apply grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800; }
+.cb-destinations button[aria-pressed=true] { @apply border border-blue-300 bg-blue-50 dark:border-blue-600 dark:bg-blue-950; }
+.cb-source { position: relative; }
+.cb-source img { @apply pointer-events-none absolute left-3 top-1/2 -translate-y-1/2; }
+.cb-source img + select { @apply pl-10; }
+.cb-transfer > label { @apply pt-3; }
+.cb-transfer > .grid { @apply py-2; }
+.cb-transfer .cb-input { @apply min-h-11; }
+@media (min-width: 760px) {
+  .cb-panel {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "header header" "nav error" "nav content";
+  }
+  .cb-panel > header { grid-area: header; }
+  .cb-panel > nav {
+    grid-area: nav;
+    @apply sticky top-16 grid-cols-1 self-start border-0 bg-transparent p-4 dark:bg-transparent;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+  }
+  .cb-panel > nav button { @apply min-h-11 flex-row gap-3 px-3 text-sm; }
+  .cb-panel > nav button[aria-current]::after {
+    content: "";
+    @apply ml-auto h-1.5 w-1.5 rounded-full bg-current;
+  }
+  .cb-panel > main { grid-area: content; }
+  .cb-panel > .cb-error { grid-area: error; }
+  .cb-panel .cb-session, .cb-panel .cb-transfer { @apply p-6; }
+  .cb-panel .cb-session > button { @apply w-auto px-5; }
+}
+@media (max-width: 359px) {
+  .cb-providers { @apply grid-cols-2; }
+  .cb-providers a { @apply flex-row; }
+}
 @media (max-width: 349px) {
-  .cb-stats { @apply grid-cols-2; }
-  .cb-stats > div:nth-child(n) { border: none; }
+  .cb-stats { @apply gap-x-3; }
   .cb-panel header { @apply px-2; }
   .cb-panel header img { width: 24px; height: 24px; }
 }

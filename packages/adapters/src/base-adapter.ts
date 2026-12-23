@@ -79,11 +79,15 @@ export abstract class BaseDOMPlatformAdapter implements AIPlatformAdapter {
     return docTitle ? docTitle : null;
   }
 
+  protected getMessageElements(): HTMLElement[] {
+    return queryAllFirstMatch(document, this.config.messageSelectors);
+  }
+
   public async getMessages(): Promise<NormalizedMessage[]> {
     if (typeof document === "undefined") return [];
     const convId =
       (await this.getConversationId()) ?? `pending_${this.platformId}`;
-    const elements = queryAllFirstMatch(document, this.config.messageSelectors);
+    const elements = this.getMessageElements();
     const messages: NormalizedMessage[] = [];
     let prevId: string | undefined;
 
@@ -139,6 +143,7 @@ export abstract class BaseDOMPlatformAdapter implements AIPlatformAdapter {
     }
 
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let firstMutation = 0;
     let lastUrl = window.location.href;
     let disposed = false;
 
@@ -181,16 +186,20 @@ export abstract class BaseDOMPlatformAdapter implements AIPlatformAdapter {
     };
 
     const observer = new MutationObserver(() => {
+      // Continuous streaming and unrelated page animations must not starve capture.
       if (timer) clearTimeout(timer);
+      else firstMutation = Date.now();
       timer = setTimeout(() => {
+        timer = null;
         void emitSnapshot();
-      }, 250);
+      }, Math.min(250, Math.max(0, firstMutation + 2000 - Date.now())));
     });
 
     observer.observe(document.body, {
       childList: true,
       subtree: true,
       characterData: true,
+      attributeFilter: ["data-streaming", "data-is-streaming", "aria-busy", "data-turn", "data-message-author-role"],
     });
 
     return () => {
@@ -256,7 +265,7 @@ export abstract class BaseDOMPlatformAdapter implements AIPlatformAdapter {
     const hostMatched = this.detectPlatform();
     const messageElements =
       typeof document !== "undefined"
-        ? queryAllFirstMatch(document, this.config.messageSelectors)
+        ? this.getMessageElements()
         : [];
     const messageContainerFound = messageElements.length > 0;
     const composerFound = this.getComposer() !== null;

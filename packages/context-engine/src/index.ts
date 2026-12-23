@@ -203,7 +203,10 @@ export async function generateContextPackage(
   const codeArtifacts: CodeArtifact[] = [];
   const now = new Date().toISOString();
 
-  const firstUserMsg = processedMessages.find((m) => m.role === "user");
+  const usefulMessages = processedMessages.filter(m =>
+    !/^(?:hi|hello|hey|thanks|thank you|good morning|good evening)[.!?\s]*$/i.test(m.content.trim())
+  );
+  const firstUserMsg = usefulMessages.find((m) => m.role === "user");
   const objective = firstUserMsg
     ? firstUserMsg.content.slice(0, 260)
     : options.project.description || options.project.name;
@@ -271,7 +274,8 @@ export async function generateContextPackage(
         failedApproaches.push(sentence);
       } else if (sentence.endsWith("?")) {
         openQuestions.push(sentence);
-      } else if (isUser && confirmedFacts.length < 8) {
+      } else if (isUser && confirmedFacts.length < 8 &&
+          /^(?:I (?:am|have|use|prefer)|we (?:are|have|use)|my .+ is|our .+ is)\b/i.test(sentence)) {
         confirmedFacts.push({
           id: generateId("fact"),
           content: sentence,
@@ -348,8 +352,8 @@ export async function generateContextPackage(
       : options.compressionMode === "minimal"
         ? 0
         : options.recentMessageCount ?? 4;
-  let recentMessages =
-    recentLimit > 0 ? relevantMessages.slice(-recentLimit) : [];
+  const history = options.compressionMode === "smart" && usefulMessages.length ? usefulMessages : relevantMessages;
+  const recentMessages = recentLimit > 0 ? history.slice(-recentLimit) : [];
 
   const dedupedReqs = uniqueByContent(requirements).slice(
     0,
@@ -372,13 +376,13 @@ export async function generateContextPackage(
   const includedCode =
     options.compressionMode === "minimal" ? [] : codeArtifacts.slice(-6);
 
-  const lastUserMsg = [...processedMessages]
+  const lastUserMsg = [...usefulMessages]
     .reverse()
     .find((m) => m.role === "user");
   const currentTask =
     options.taskQuery?.trim() ||
-    dedupedPending[0]?.content ||
     lastUserMsg?.content.slice(0, 220) ||
+    dedupedPending.at(-1)?.content ||
     "";
 
   const summary =

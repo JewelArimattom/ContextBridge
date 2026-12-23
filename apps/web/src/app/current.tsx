@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { lightMotionDevice } from "./page-motion";
 
 export function Current({footer=false}:{footer?:boolean}) {
   const layer = useRef<HTMLDivElement>(null);
@@ -8,8 +9,7 @@ export function Current({footer=false}:{footer?:boolean}) {
 
   useEffect(() => {
     const node = layer.current!;
-    const device = navigator as Navigator & { deviceMemory?: number };
-    setPaused(navigator.hardwareConcurrency <= 4 || (device.deviceMemory ?? Infinity) <= 4);
+    setPaused(lightMotionDevice());
     const observer = new IntersectionObserver(([entry]) => {
       node.classList.toggle("in-view", entry.isIntersecting);
     });

@@ -1,4 +1,5 @@
 import { Current } from "./current";
+import { PageMotion } from "./page-motion";
 import { TransferExample, Hero, Guide, Install, Questions, Navigation, SiteHeader } from "./product";
 import extension from "../../../extension/package.json";
 
@@ -21,6 +22,7 @@ export default function HomePage(){
       <Navigation links={links}/>
       <div className="nav__actions"><Download label="Download"/></div>
     </SiteHeader>
+    <PageMotion/>
     <main id="top">
       <TransferExample>
         <section className="hero hero--centred" aria-labelledby="hero-h">
@@ -43,6 +45,7 @@ export default function HomePage(){
         </section>
       </TransferExample>
       <section className="section ground-inverse" id="install">
+        <div className="install-iris" aria-hidden="true"/>
         <div className="wrap">
           <div className="section-head"><h2>Install the browser extension.</h2></div>
           <Install><Download/></Install>

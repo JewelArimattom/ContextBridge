@@ -6,7 +6,7 @@ import {
 import { validateExtensionMessage } from "@contextbridge/security";
 import {
   ensureDefaultInbox,
-  listConversations,
+  getDb,
   loadPreferences,
   persistCaptureBatch,
   recordTransfer,
@@ -32,15 +32,18 @@ async function resolveActiveTabContext(): Promise<ActiveTabContext> {
   let tokenEstimate = 0;
 
   let captureStatus: CaptureStatus = "idle";
+  let captureCounts: ActiveTabContext["captureCounts"];
   if (platform) {
     if (tab?.id !== undefined) {
       const state = await chrome.tabs.sendMessage(tab.id, { type: "GET_CAPTURE_STATUS" }).catch(() => null);
       captureStatus = state?.captureStatus ?? "idle";
+      captureCounts = state?.captureCounts;
     }
-    const convs = await listConversations({ limit: 50 });
-    const match = convs.find(
-      (c) => c.platform === platform && url && c.url === url
-    );
+    const chatId = platform === "chatgpt" && new URL(url).pathname.match(/\/c\/([a-zA-Z0-9-]+)/)?.[1];
+    const chats = getDb().conversations;
+    const match = chatId
+      ? await chats.get(`conv_chatgpt_${chatId}`)
+      : await chats.where("platform").equals(platform).filter(c => c.url === url).first();
     if (match) {
       matchedConversationId = match.id;
       matchedConversationTitle = match.title;
@@ -59,6 +62,7 @@ async function resolveActiveTabContext(): Promise<ActiveTabContext> {
       : null,
     isSupportedHost: platform !== null,
     captureStatus,
+    captureCounts,
     conversationId: matchedConversationId,
     conversationTitle: matchedConversationTitle,
     messageCount,
@@ -121,6 +125,8 @@ export default defineBackground(() => {
             projectId: prefs.defaultProjectId,
           });
           if (result.savedCount) {
+            // Extension views may be closed when capture runs.
+            void chrome.runtime.sendMessage({ type: "CHAT_SAVED" }).catch(() => undefined);
             await suggestMemories(result.conversation, prefs, message.messages)
               .catch(() => console.warn("Memory suggestions deferred until workspace refresh."));
           }

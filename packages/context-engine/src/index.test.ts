@@ -101,6 +101,22 @@ const sampleMessages: NormalizedMessage[] = [
 ];
 
 describe("context-engine", () => {
+  it("keeps a short request and its reply once without inventing facts", async () => {
+    const messages = ["hi", "how to make beef curry", "Kerala-style beef curry with coconut."].map((text, i) => ({
+      ...sampleMessages[0]!, id: String(i), content: text, markdown: text,
+      role: i === 2 ? "assistant" as const : "user" as const,
+    }));
+    const result = await generateContextPackage({
+      messages, project: { ...sampleProject, name: "Inbox" }, sourcePlatform: "chatgpt",
+      destinationPlatform: "claude", sourceConversationId: "conv_1", compressionMode: "smart", tokenBudget: 500,
+    });
+    expect(result.package.context.currentTask).toBe("how to make beef curry");
+    expect(result.package.context.confirmedFacts).toEqual([]);
+    expect(result.prompt.match(/how to make beef curry/g)).toHaveLength(1);
+    expect(result.prompt).toContain("Assistant — Kerala-style beef curry");
+    expect(result.prompt).not.toMatch(/Inbox|User — hi|Project Overview/);
+    expect(result.optimizedTokenEstimate).toBeLessThan(70);
+  });
   it("extracts structured facts, preserves assistant suggestion distinction, and redacts secrets", async () => {
     const result = await generateContextPackage({
       project: sampleProject,

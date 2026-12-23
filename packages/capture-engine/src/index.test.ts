@@ -30,6 +30,69 @@ describe("ConversationCaptureEngine + Dexie integration", () => {
     await db.delete();
   });
 
+  it("retries unconfirmed messages and allows explicit saves without duplicates", async () => {
+    document.body.innerHTML = '<div data-message-author-role="user">Save me</div>';
+    let attempts = 0;
+    const engine = new ConversationCaptureEngine({
+      adapter: new ChatGPTAdapter(),
+      onBatch: async batch => {
+        if (++attempts === 1) throw new Error("Worker unavailable");
+        await persistCaptureBatch(batch, db);
+      },
+    });
+    await engine.start();
+    expect(engine.getStatus()).toBe("error");
+    expect(engine.getCounts()).toEqual({ detected: 1, confirmed: 0 });
+    expect(engine.getCachedMessages()).toHaveLength(0);
+    await engine.start();
+    expect(engine.getStatus()).toBe("active");
+    expect(engine.getCounts()).toEqual({ detected: 1, confirmed: 1 });
+    expect(await engine.captureNow()).toHaveLength(0);
+    expect(await engine.captureNow(true)).toHaveLength(1);
+    expect(attempts).toBe(3);
+    expect(await db.messages.count()).toBe(1);
+    engine.pause();
+    expect(await engine.captureNow(true)).toHaveLength(0);
+    engine.stop();
+  });
+
+  it("lists messages in page order even when timestamps tie and IDs sort backwards", async () => {
+    document.body.innerHTML = `
+      <div data-message-author-role="user" data-message-id="z">Question</div>
+      <div data-message-author-role="assistant" data-message-id="a">Answer</div>`;
+    const engine = new ConversationCaptureEngine({
+      adapter: new ChatGPTAdapter(),
+      onBatch: async batch => {
+        for (const message of batch.messages) message.createdAt = "2026-01-01T00:00:00.000Z";
+        await persistCaptureBatch(batch, db);
+      },
+    });
+    await engine.captureNow();
+    const messages = await listMessagesByConversation("conv_chatgpt_stream-test", db);
+    expect(messages.map(m => m.content)).toEqual(["Question", "Answer"]);
+  });
+
+  it("keeps reused turn IDs and parent links separate across chats", async () => {
+    document.body.innerHTML = `
+      <div data-message-author-role="user" data-message-id="turn-1">Hello</div>
+      <div data-message-author-role="assistant" data-message-id="turn-2">Hi</div>`;
+    const engine = new ConversationCaptureEngine({
+      adapter: new ChatGPTAdapter(),
+      onBatch: async batch => { await persistCaptureBatch(batch, db); },
+    });
+    await engine.captureNow();
+    window.location.pathname = "/c/another";
+    await engine.captureNow();
+    await engine.captureNow(true);
+    expect(await db.messages.count()).toBe(4);
+    for (const id of ["stream-test", "another"]) {
+      const messages = await listMessagesByConversation("conv_chatgpt_" + id, db);
+      expect(messages).toHaveLength(2);
+      expect(messages.find(m => m.role === "assistant")?.parentMessageId)
+        .toBe(messages.find(m => m.role === "user")?.id);
+    }
+  });
+
   it("deduplicates streaming updates and marks completed edits accurately", async () => {
     const adapter = new ChatGPTAdapter();
     const batches: CaptureBatchPayload[] = [];

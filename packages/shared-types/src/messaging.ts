@@ -75,6 +75,7 @@ export const ActiveTabContextSchema = z.object({
   platformDisplayName: z.string().nullable(),
   isSupportedHost: z.boolean(),
   captureStatus: CaptureStatusSchema,
+  captureCounts: z.object({ detected: z.number(), confirmed: z.number() }).optional(),
   conversationId: z.string().optional(),
   conversationTitle: z.string().optional(),
   messageCount: z.number().int().nonnegative().default(0),

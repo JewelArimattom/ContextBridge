@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { create } from "zustand";
 import {
   DEFAULT_INBOX_PROJECT_ID,
@@ -36,7 +37,7 @@ import {
 } from "@contextbridge/storage";
 import { applyTheme } from "@/lib/theme";
 import { suggestMemories } from "@/lib/memorySuggestions";
-import { getActiveTabContext, sendExtensionMessage } from "@/lib/messaging";
+import { connectCapture, getActiveTabContext, needsExtensionReload, sendExtensionMessage } from "@/lib/messaging";
 
 interface AppState {
   initialized: boolean;
@@ -117,9 +118,21 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await ensureDefaultInbox();
+      // A status check can finish a pending save before we read library counts.
+      let activeTab = await getActiveTabContext();
+      const preferences = await loadPreferences();
+      let connectionError: string | null = null;
+      if (location.pathname === "/popup.html" && activeTab.platform && activeTab.tabId != null &&
+          !needsExtensionReload() && preferences.enabledPlatforms.includes(activeTab.platform) &&
+          preferences.autoCaptureEnabled && !activeTab.messageCount &&
+          ["idle", "active"].includes(activeTab.captureStatus)) {
+        try {
+          if (await connectCapture(activeTab.tabId, activeTab.url)) activeTab = await getActiveTabContext();
+        } catch (err) {
+          connectionError = err instanceof Error ? err.message : "Could not connect to the chat tab.";
+        }
+      }
       const [
-        preferences,
-        activeTab,
         projects,
         conversations,
         memories,
@@ -128,8 +141,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         attachments,
         stats,
       ] = await Promise.all([
-        loadPreferences(),
-        getActiveTabContext(),
         listProjects(),
         listConversations(),
         listMemories(),
@@ -143,6 +154,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
       set({
         initialized: true,
+        error: connectionError,
         loading: false,
         preferences,
         activeTab,
@@ -289,3 +301,18 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
   },
 }));
+
+
+export function useCaptureUpdates() {
+  useEffect(() => {
+    if (!globalThis.chrome?.runtime?.onMessage) return;
+    const onMessage = (message: { type?: string }) => {
+      if (message?.type !== "CHAT_SAVED") return;
+      const { refreshData, refreshActiveTab } = useAppStore.getState();
+      void refreshData();
+      void refreshActiveTab();
+    };
+    chrome.runtime.onMessage.addListener(onMessage);
+    return () => chrome.runtime.onMessage.removeListener(onMessage);
+  }, []);
+}

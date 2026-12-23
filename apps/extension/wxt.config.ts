@@ -1,6 +1,7 @@
 import { defineConfig } from "wxt";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
+import { version } from "./package.json";
 
 const icons = { 16: "icon/16.png", 24: "icon/24.png", 32: "icon/32.png", 48: "icon/48.png", 64: "icon/64.png", 128: "icon/128.png" };
 
@@ -58,8 +59,8 @@ export default defineConfig({
     name: "ContextBridge",
     description:
       "Switch your AI, not your workflow. Local-first universal AI context and memory extension.",
-    version: "0.1.1",
-    permissions: ["storage", "sidePanel", "activeTab", "tabs"],
+    version,
+    permissions: ["storage", "sidePanel", "activeTab", "tabs", "scripting"],
     optional_host_permissions: [
       "https://chatgpt.com/*",
       "https://chat.openai.com/*",

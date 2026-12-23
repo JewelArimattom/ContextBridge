@@ -35,9 +35,11 @@ export class ConversationCaptureEngine {
   private readonly onUsageLimit?: CaptureEngineOptions["onUsageLimit"];
   private readonly onError?: CaptureEngineOptions["onError"];
 
+  private pending: Promise<unknown> = Promise.resolve();
   private status: CaptureStatus = "idle";
   private unsubscribeObserver: (() => void) | null = null;
   private currentExternalConvId: string | null = null;
+  private detectedCount = 0;
   private readonly messageCache = new Map<string, NormalizedMessage>();
   private excludedConversationIds = new Set<string>();
 
@@ -56,6 +58,10 @@ export class ConversationCaptureEngine {
     return Array.from(this.messageCache.values());
   }
 
+  public getCounts() {
+    return { detected: this.detectedCount, confirmed: this.messageCache.size };
+  }
+
   public setExcludedConversations(ids: string[]): void {
     this.excludedConversationIds = new Set(ids);
   }
@@ -65,11 +71,11 @@ export class ConversationCaptureEngine {
     this.status = "active";
 
     try {
-      await this.captureNow();
       this.unsubscribeObserver?.();
       this.unsubscribeObserver = this.adapter.observeMessages((event) => {
         void this.handleEvent(event);
       });
+      await this.captureNow();
     } catch (err) {
       this.status = "error";
       this.onError?.(err instanceof Error ? err : new Error("Capture failed to start"));
@@ -84,8 +90,7 @@ export class ConversationCaptureEngine {
 
   public async resume(): Promise<void> {
     if (this.status === "paused" || this.status === "stopped") {
-      this.status = "active";
-      await this.captureNow();
+      await this.start();
     }
   }
 
@@ -106,7 +111,18 @@ export class ConversationCaptureEngine {
    * Captures visible messages immediately, deduplicating unchanged messages
    * while marking edits and preserving streaming updates.
    */
-  public async captureNow(): Promise<NormalizedMessage[]> {
+  public captureNow(force = false): Promise<NormalizedMessage[]> {
+    return this.enqueue(() => this.captureSnapshot(force));
+  }
+
+  // Serialize snapshots so an older write cannot overwrite a completed reply.
+  private enqueue<T>(work: () => Promise<T>): Promise<T> {
+    const result = this.pending.then(work);
+    this.pending = result.catch(() => undefined);
+    return result;
+  }
+
+  private async captureSnapshot(force: boolean): Promise<NormalizedMessage[]> {
     if (this.status === "paused" || this.status === "stopped" || this.status === "excluded") {
       return [];
     }
@@ -116,13 +132,23 @@ export class ConversationCaptureEngine {
       return [];
     }
 
+    const incoming = await this.adapter.getMessages();
+    return this.saveSnapshot(externalConvId, incoming, force);
+  }
+
+  private async saveSnapshot(
+    externalConvId: string | null,
+    incoming: NormalizedMessage[],
+    force = false
+  ): Promise<NormalizedMessage[]> {
+    if (externalConvId !== await this.adapter.getConversationId()) return [];
     if (externalConvId !== this.currentExternalConvId) {
       this.currentExternalConvId = externalConvId;
       this.messageCache.clear();
     }
 
-    const incoming = await this.adapter.getMessages();
-    const changed = this.diffAndCache(incoming);
+    this.detectedCount = incoming.length;
+    const changed = this.diff(incoming, force);
     if (changed.length === 0) return [];
 
     const title = await this.adapter.getConversationTitle();
@@ -138,6 +164,7 @@ export class ConversationCaptureEngine {
       captureCompleteness: completeness,
     });
 
+    for (const msg of changed) this.messageCache.set(msg.id, msg);
     return changed;
   }
 
@@ -151,46 +178,27 @@ export class ConversationCaptureEngine {
       if (this.status !== "active") return;
 
       if (event.type === "conversation_changed") {
-        this.currentExternalConvId = event.conversationId;
-        this.messageCache.clear();
         await this.captureNow();
-        return;
-      }
-
-      if (event.messages && event.messages.length > 0) {
-        if (event.conversationId && this.excludedConversationIds.has(event.conversationId)) {
-          return;
-        }
-        if (event.conversationId !== this.currentExternalConvId) {
-          this.currentExternalConvId = event.conversationId;
-          this.messageCache.clear();
-        }
-        const changed = this.diffAndCache(event.messages);
-        if (changed.length === 0) return;
-
-        const title = await this.adapter.getConversationTitle();
-        await this.onBatch({
-          platform: this.adapter.platformId,
-          externalConversationId: event.conversationId,
-          title,
-          url: this.adapter.getConversationUrl(),
-          messages: changed,
-          captureStatus: this.status,
-          captureCompleteness: this.inferCompleteness(event.messages),
+      } else if (event.messages?.length) {
+        const messages = event.messages;
+        await this.enqueue(async () => {
+          if (this.status !== "active") return;
+          if (event.conversationId && this.excludedConversationIds.has(event.conversationId)) return;
+          await this.saveSnapshot(event.conversationId, messages);
         });
       }
     } catch (err) {
+      if (this.status === "active") this.status = "error";
       this.onError?.(err instanceof Error ? err : new Error("Error handling capture event"));
     }
   }
 
-  private diffAndCache(incoming: NormalizedMessage[]): NormalizedMessage[] {
+  private diff(incoming: NormalizedMessage[], force: boolean): NormalizedMessage[] {
     const changed: NormalizedMessage[] = [];
 
     for (const msg of incoming) {
       const existing = this.messageCache.get(msg.id);
       if (!existing) {
-        this.messageCache.set(msg.id, msg);
         changed.push(msg);
         continue;
       }
@@ -198,8 +206,9 @@ export class ConversationCaptureEngine {
       // Skip if identical content and status
       if (
         existing.contentHash === msg.contentHash &&
-        existing.status === msg.status
+        (existing.status === msg.status || (existing.status === "edited" && msg.status === "completed"))
       ) {
+        if (force) changed.push(existing);
         continue;
       }
 
@@ -217,7 +226,6 @@ export class ConversationCaptureEngine {
         status: updatedStatus,
         updatedAt: new Date().toISOString(),
       };
-      this.messageCache.set(updated.id, updated);
       changed.push(updated);
     }
 

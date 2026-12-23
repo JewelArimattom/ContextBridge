@@ -36,7 +36,7 @@ import {
   saveContextSnapshot,
 } from "@contextbridge/storage";
 import { formatRelativeTime, formatTokenCount } from "@contextbridge/utils";
-import { useAppStore } from "@/stores/useAppStore";
+import { useAppStore, useCaptureUpdates } from "@/stores/useAppStore";
 import { sendExtensionMessage } from "@/lib/messaging";
 import { ProviderIcon, Providers } from "@/components/ProviderIcon";
 import { Logo } from "@/components/Logo";
@@ -88,6 +88,7 @@ export function SidepanelApp() {
     params.get("to") === "chatgpt" ? "chatgpt" : "claude"
   );
   const [previewError, setPreviewError] = useState("");
+  const [saveFeedback, setSaveFeedback] = useState("");
   const [compMode, setCompMode] = useState<CompressionMode>("smart");
   const [taskQuery, setTaskQuery] = useState("");
   const [contextResult, setContextResult] = useState<GeneratedContextResult | null>(null);
@@ -98,12 +99,6 @@ export function SidepanelApp() {
   const [codeSearch, setCodeSearch] = useState("");
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
 
-  const handleSelectConversation = async (convId: string) => {
-    setSelectedConvId(convId);
-    const msgs = await listMessagesByConversation(convId);
-    setConvMessages(msgs);
-  };
-
   const handleGenerateContext = async (convId: string) => {
     const conv = conversations.find((c) => c.id === convId);
     if (!conv) return setPreviewError("Select a saved chat first.");
@@ -111,6 +106,7 @@ export function SidepanelApp() {
       projects.find((p) => p.id === conv.projectId) ?? projects[0];
     if (!project) return setPreviewError("Refresh your projects and try again.");
     setPreviewError("");
+    setSaveFeedback("");
     setContextResult(null);
     setGenerating(true);
     try {
@@ -126,9 +122,19 @@ export function SidepanelApp() {
         compressionMode: compMode,
         tokenBudget: preferences.defaultTokenBudget,
         taskQuery: compMode === "task" ? taskQuery : undefined,
-        redactSecretsByDefault: preferences.redactSecretsByDefault,
+        redactSecretsByDefault: page === "save" || preferences.redactSecretsByDefault,
       });
       setContextResult(res);
+      if (page === "save") {
+        await saveContextSnapshot({ projectId: project.id, conversationId: conv.id, pkg: res.package });
+        try {
+          await navigator.clipboard.writeText(res.prompt);
+          setSaveFeedback("Saved and copied · ~" + formatTokenCount(res.optimizedTokenEstimate) + " tokens");
+        } catch {
+          setSaveFeedback("Saved locally. Use Copy in the preview below.");
+        }
+        await refreshData();
+      }
     } catch (err) {
       setPreviewError(err instanceof Error ? err.message : "Could not build the preview.");
     } finally {
@@ -158,6 +164,17 @@ export function SidepanelApp() {
     pinMemory,
     removeMemory,
   } = useAppStore();
+
+  useCaptureUpdates();
+  const selectedUpdatedAt = conversations.find(c => c.id === selectedConvId)?.updatedAt;
+  useEffect(() => {
+    if (!selectedConvId) return;
+    let current = true;
+    void listMessagesByConversation(selectedConvId).then(messages => {
+      if (current) setConvMessages(messages);
+    });
+    return () => { current = false; };
+  }, [selectedConvId, selectedUpdatedAt]);
 
   const currentChat = conversations.find(c => c.id === (params.get("conversation") ?? activeTab.conversationId));
   const sourceChat = sourceId ? conversations.find(c => c.id === sourceId) : conversations[0];
@@ -520,7 +537,7 @@ export function SidepanelApp() {
                 <button
                   key={conv.id}
                   type="button"
-                  onClick={() => void handleSelectConversation(conv.id)}
+                  onClick={() => setSelectedConvId(conv.id)}
                   className="cb-card block w-full p-3 text-left transition-colors hover:border-indigo-300 dark:hover:border-indigo-800"
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -702,7 +719,7 @@ export function SidepanelApp() {
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300">
                     {page === "save"
-                      ? "Build a preview, then click Save to keep a snapshot on this device."
+                      ? "Save a local snapshot and copy the prompt in one click."
                       : "Check the source chat and destination, then review the preview before inserting. You send the message yourself."}
                   </p>
                   <label htmlFor="source-chat" className="block pt-1 text-xs font-medium">Source conversation</label>
@@ -770,15 +787,16 @@ export function SidepanelApp() {
                     }}
                     className="cb-btn-primary w-full"
                   >
-                    {generating ? "Generating…" : "Build Context Preview"}
+                    {generating ? "Generating…" : page === "save" ? "Save and copy" : "Build Context Preview"}
                   </button>
+                  {saveFeedback && contextResult && <p role="status" className="text-xs">{saveFeedback}</p>}
                   {previewError && <p role="alert" className="text-xs text-rose-500">{previewError}</p>}
                 </fieldset>
 
                 {contextResult && (
                   <ContextPreview
                     result={contextResult}
-                    onSaveSnapshot={async () => {
+                    onSaveSnapshot={page === "save" ? undefined : async () => {
                       const convId = contextResult.package.source.conversationId;
                       const projId =
                         contextResult.package.source.projectId ??

@@ -185,6 +185,12 @@ export async function persistCaptureBatch(
   db: ContextBridgeDB = getDb()
 ): Promise<{ conversation: Conversation; savedCount: number }> {
   const now = new Date().toISOString();
+  // Web Crypto can outlive an otherwise idle IndexedDB transaction.
+  const codeHashes = new Map<string, string>();
+  const snippets = new Set(batch.messages.flatMap(msg => msg.codeBlocks.map(cb => cb.code)));
+  await Promise.all(Array.from(snippets, async code => {
+    if (code.trim()) codeHashes.set(code, await sha256Hex(code));
+  }));
   const internalConvId = batch.externalConversationId
     ? `conv_${batch.platform}_${batch.externalConversationId}`
     : `conv_${batch.platform}_session`;
@@ -198,9 +204,25 @@ export async function persistCaptureBatch(
         existingConv?.projectId ?? batch.projectId ?? DEFAULT_INBOX_PROJECT_ID;
       let savedCount = 0;
 
+      // Provider IDs can be local to a chat. Keep existing keys for old
+      // databases and scope collisions, including parents outside this delta.
+      const keys = new Map<string, string>();
+      const resolveKey = async (id: string) => {
+        const cached = keys.get(id);
+        if (cached) return cached;
+        const scoped = JSON.stringify([internalConvId, id]);
+        const owner = await db.messages.get(id);
+        const key = (owner && owner.conversationId !== internalConvId) ||
+          (!owner && await db.messages.get(scoped)) ? scoped : id;
+        keys.set(id, key);
+        return key;
+      };
+
       for (const msg of batch.messages) {
         const normalized: NormalizedMessage = {
           ...msg,
+          id: await resolveKey(msg.id),
+          parentMessageId: msg.parentMessageId ? await resolveKey(msg.parentMessageId) : undefined,
           conversationId: internalConvId,
         };
         const existingMsg = await db.messages.get(normalized.id);
@@ -223,7 +245,7 @@ export async function persistCaptureBatch(
         // Index code artifacts from captured message
         for (const cb of normalized.codeBlocks) {
           if (!cb.code.trim()) continue;
-          const codeHash = await sha256Hex(cb.code);
+          const codeHash = codeHashes.get(cb.code)!;
           await db.codeArtifacts.put({
             id: `art_${normalized.id}_${codeHash.slice(0, 8)}`,
             projectId: targetProjectId,
@@ -293,10 +315,16 @@ export async function listMessagesByConversation(
   conversationId: string,
   db: ContextBridgeDB = getDb()
 ): Promise<NormalizedMessage[]> {
-  return db.messages
+  const rows = await db.messages
     .where("[conversationId+createdAt]")
     .between([conversationId, ""], [conversationId, "\uffff"])
     .toArray();
+  // Observed timestamps can tie or reflect when an older turn scrolled into view.
+  const positions = rows.map(m => m.metadata.position);
+  if (positions.every(Number.isInteger) && new Set(positions).size === rows.length) {
+    rows.sort((a, b) => Number(a.metadata.position) - Number(b.metadata.position));
+  }
+  return rows;
 }
 
 export async function listMemories(

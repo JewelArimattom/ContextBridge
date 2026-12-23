@@ -545,3 +545,57 @@ body #faq .help {
 @keyframes answer-in { from { opacity: .25; transform: translateY(-4px) } }
 .questions details[open] svg path { d: path("M4 12h16"); }
 .steps button { scroll-margin-top: calc(var(--nav) + 18px); }
+
+/* Native timelines follow the scroll position, including reverse scrolling.
+   The static layout remains intact if timelines or scripting are unavailable. */
+.install-iris { display: none }
+@keyframes preview-grow { from { transform:scale(.965) } to { transform:scale(1) } }
+@keyframes iris-grow { from { transform:scale(.04) } to { transform:scale(1.25) } }
+@keyframes iris-clear { from { opacity:1 } to { opacity:0 } }
+@media (min-width:900px) and (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) and (animation-range:entry-crossing 38% entry-crossing 82%) {
+    main[data-scroll-motion] .hero__window { view-timeline-name:--preview }
+    main[data-scroll-motion] .app-frame {
+      animation:preview-grow linear both;
+      animation-timeline:--preview;
+      animation-range:entry-crossing 38% entry-crossing 82%;
+    }
+    main[data-scroll-motion] #install {
+      position:relative;
+      isolation:isolate;
+      view-timeline-name:--install;
+    }
+    /* Scale one solid disc inside a shallow, clipped panel. The content and
+       controls stay on top, with no moving mask or gradient to repaint. */
+    main[data-scroll-motion] #install:not(:focus-within) .install-iris {
+      display:block;
+      position:absolute;
+      z-index:-1;
+      pointer-events:none;
+      inset:clamp(8px,1.2vw,18px);
+      max-height:42svh;
+      border-radius:16px;
+      overflow:clip;
+      /* Keep a dark backdrop behind the heading even when scrolling stops. */
+      background:linear-gradient(var(--p-bg), transparent calc(var(--section) + 36px));
+      animation:iris-clear linear both;
+      animation-timeline:--install;
+      animation-range:entry-crossing 12% entry-crossing 36%;
+    }
+    .install-iris::before {
+      content:"";
+      position:absolute;
+      width:min(100%,1440px);
+      aspect-ratio:1;
+      left:50%;
+      top:0;
+      translate:-50% -42%;
+      border:1px solid var(--p-accent);
+      border-radius:50%;
+      background:var(--p-inv-bg);
+      animation:iris-grow linear both;
+      animation-timeline:--install;
+      animation-range:entry-crossing 0% entry-crossing 36%;
+    }
+  }
+}

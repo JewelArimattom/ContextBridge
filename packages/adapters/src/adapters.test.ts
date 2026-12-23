@@ -64,6 +64,72 @@ describe("platform adapters", () => {
     expect(health.status).toBe("healthy");
   });
 
+  it("captures section turns alongside nested ChatGPT author nodes exactly once", async () => {
+    setLocation("https://chatgpt.com/c/abc");
+    document.body.innerHTML = `<main>
+      <section data-turn="user" data-testid="conversation-turn-1">
+        <div class="user-message-bubble">Build an app</div><button>Edit</button>
+      </section>
+      <section data-turn="assistant" data-testid="conversation-turn-2">
+        <div data-message-author-role="assistant" data-message-id="reply">
+          <div class="markdown">What type?</div>
+        </div>
+      </section>
+      <section data-turn="user" data-turn-id="next">Mobile</section>
+    </main>`;
+    const messages = await new ChatGPTAdapter().getMessages();
+    expect(messages.map(m => [m.role, m.content, m.externalId])).toEqual([
+      ["user", "Build an app", "conversation-turn-1"],
+      ["assistant", "What type?", "reply"],
+      ["user", "Mobile", "next"],
+    ]);
+  });
+
+  it("reads ChatGPT bubbles and prose without capturing the composer or sidebar", async () => {
+    setLocation("https://chatgpt.com/c/abc");
+    document.body.innerHTML = `<aside><div class="markdown prose">Sidebar</div></aside>
+      <main><div class="user-message-bubble">Question</div>
+      <div class="markdown prose">Answer</div>
+      <div contenteditable="true"><div class="markdown prose">Draft</div></div></main>`;
+    const messages = await new ChatGPTAdapter().getMessages();
+    expect(messages.map(m => m.content)).toEqual(["Question", "Answer"]);
+  });
+
+  it("reads otherwise unmarked turns from their controls without saving buttons or drafts", async () => {
+    setLocation("https://chatgpt.com/c/abc");
+    document.body.innerHTML = `<main>
+      <div><p>Question</p><div><button aria-label="Copy">Copy</button><button aria-label="Edit message">Edit</button></div></div>
+      <div><p>Answer</p><div><button aria-label="Copy">Copy</button><button aria-label="Good response"></button></div></div>
+      <form><textarea>Draft</textarea><button aria-label="Copy"></button></form>
+    </main>`;
+    const messages = await new ChatGPTAdapter().getMessages();
+    expect(messages.map(m => [m.role, m.content])).toEqual([["user", "Question"], ["assistant", "Answer"]]);
+  });
+
+  it("handles a page-wide form without reading unsent text", async () => {
+    setLocation("https://chatgpt.com/c/abc");
+    document.body.innerHTML = `<form><main>
+      <div data-message-author-role="user">Question</div>
+      <div data-message-author-role="assistant">Answer</div>
+      <div contenteditable="true"><div data-message-author-role="user">Draft</div></div>
+    </main></form>`;
+    expect((await new ChatGPTAdapter().getMessages()).map(m => m.content)).toEqual(["Question", "Answer"]);
+  });
+
+  it("keeps mixed markup replies in order, including text after a gallery", async () => {
+    setLocation("https://chatgpt.com/c/abc");
+    document.body.innerHTML = `<main>
+      <div data-message-author-role="user">how to make beef curry</div>
+      <section data-turn="assistant"><div class="markdown">Kerala beef curry</div>
+        <img alt="dish"><div class="markdown">Add spices</div></section>
+      <div class="user-message-bubble">How long?</div>
+      <div><p>Until tender</p><button aria-label="Copy"></button><button aria-label="Good response"></button></div>
+    </main>`;
+    const messages = await new ChatGPTAdapter().getMessages();
+    expect(messages.map(m => m.role)).toEqual(["user", "assistant", "user", "assistant"]);
+    expect(messages[1]?.content).toBe("Kerala beef curry Add spices");
+  });
+
   it("extracts Claude messages and streaming state", async () => {
     setLocation("https://claude.ai/chat/claude-conv-99");
     document.body.innerHTML = `
